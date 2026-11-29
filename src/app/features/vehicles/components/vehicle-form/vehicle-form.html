@@ -1,0 +1,155 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4" novalidate>
+  @if (error(); as message) {
+    <p
+      role="alert"
+      class="rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+    >
+      {{ message }}
+    </p>
+  }
+
+  @if (ownerEditable()) {
+    <app-owner-picker
+      [selected]="pickedOwner()"
+      [results]="ownerResults()"
+      [isSearching]="ownerSearching()"
+      [searchError]="ownerSearchError()"
+      [error]="ownerMissing() ? 'Elige al cliente dueño del vehículo' : ''"
+      (searched)="ownerSearched.emit($event)"
+      (picked)="ownerPicked.emit($event)"
+      (cleared)="ownerCleared.emit()"
+    />
+  } @else if (ownerName(); as name) {
+    <div>
+      <p class="text-sm font-medium text-fg">Propietario</p>
+      <p class="text-sm text-fg">{{ name }}</p>
+      <p class="text-xs text-fg-muted">
+        Cambiar de propietario es una transferencia, no una edición.
+      </p>
+    </div>
+  }
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div (focusout)="onPlateFocusOut()">
+      <app-input
+        label="Placa"
+        hint="Ej.: PBA-1234. Motos: AB-123C"
+        autocomplete="off"
+        [maxChars]="8"
+        [required]="true"
+        formControlName="licensePlate"
+        [error]="plateError()"
+      />
+    </div>
+    <app-input
+      label="Año"
+      autocomplete="off"
+      inputmode="numeric"
+      [maxChars]="4"
+      [required]="true"
+      formControlName="year"
+      [error]="fieldError('year')"
+    />
+  </div>
+
+  @if (visibleConflict(); as conflict) {
+    <div
+      role="alert"
+      class="rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+    >
+      @if (conflict.existing; as existing) {
+        <p>
+          Esa placa ya pertenece a
+          <strong>{{ existing.licensePlate }}</strong
+          >, {{ existing.make }} {{ existing.model }} {{ existing.year }}. Usa ese vehículo en lugar
+          de registrar otro.
+          <button
+            type="button"
+            class="font-medium underline"
+            (click)="existingOpened.emit(existing.licensePlate)"
+          >
+            Ver vehículo
+          </button>
+        </p>
+      } @else {
+        <p>Esa placa ya pertenece a otro vehículo del taller.</p>
+      }
+    </div>
+  }
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <app-input
+      label="Marca"
+      autocomplete="off"
+      [required]="true"
+      formControlName="make"
+      [error]="fieldError('make')"
+    />
+    <app-input
+      label="Modelo"
+      autocomplete="off"
+      [required]="true"
+      formControlName="model"
+      [error]="fieldError('model')"
+    />
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <app-input
+      label="Color"
+      autocomplete="off"
+      formControlName="color"
+      [error]="fieldError('color')"
+    />
+    <app-select
+      label="Transmisión"
+      placeholder="Sin especificar"
+      [options]="transmissions"
+      formControlName="transmission"
+    />
+  </div>
+
+  <app-input
+    label="VIN"
+    hint="Opcional. 17 caracteres, sin las letras I, O ni Q"
+    autocomplete="off"
+    [maxChars]="17"
+    formControlName="vin"
+    [error]="fieldError('vin')"
+  />
+
+  <div class="flex flex-col gap-3">
+    <app-checkbox formControlName="hasKey">Tiene clave</app-checkbox>
+    <div [hidden]="!hasKey()">
+      <app-input
+        type="password"
+        label="Clave del vehículo"
+        hint="La del inmovilizador. Todo el taller puede verla"
+        autocomplete="off"
+        [revealable]="true"
+        [maxChars]="50"
+        [required]="true"
+        formControlName="keyCode"
+        [error]="fieldError('keyCode')"
+      />
+    </div>
+  </div>
+
+  <app-textarea
+    label="Notas"
+    hint="Opcional"
+    [rows]="3"
+    [maxChars]="500"
+    formControlName="notes"
+    [error]="fieldError('notes')"
+  />
+
+  <div class="flex justify-end gap-3">
+    @if (cancellable()) {
+      <app-button variant="ghost" [disabled]="isSubmitting()" (clicked)="cancelled.emit()">
+        Cancelar
+      </app-button>
+    }
+    <app-button type="submit" [loading]="isSubmitting()">{{ submitLabel() }}</app-button>
+  </div>
+</form>

@@ -19,6 +19,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
 export class SearchBox {
   readonly label = input('Buscar');
   readonly placeholder = input('');
+  readonly required = input(false);
   readonly hint = input('');
   /** Texto con el que arranca el campo (p. ej. la búsqueda de la que se vuelve del detalle). */
   readonly initial = input('');

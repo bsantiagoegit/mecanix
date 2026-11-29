@@ -1,0 +1,64 @@
+<div class="flex flex-col gap-2">
+  @if (selected(); as owner) {
+    <p class="text-sm font-medium text-fg">Cliente dueño <span class="text-danger-500">*</span></p>
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2"
+    >
+      <p class="min-w-0 text-sm text-fg">
+        <span class="font-medium">{{ owner.fullName }}</span>
+        @if (owner.phone) {
+          <span class="text-fg-muted"> · {{ owner.phone }}</span>
+        }
+      </p>
+      <app-button variant="ghost" size="sm" (clicked)="cleared.emit()">Cambiar</app-button>
+    </div>
+  } @else {
+    <app-search-box
+      label="Cliente dueño"
+      placeholder="Nombre, celular o cédula"
+      [required]="true"
+      (search)="searched.emit($event)"
+    />
+
+    <div aria-live="polite" class="flex flex-col gap-1">
+      @if (isSearching()) {
+        <p class="text-xs text-fg-muted">Buscando…</p>
+      } @else if (searchError()) {
+        <p class="text-xs text-danger-700" role="alert">
+          No se pudo buscar. Revisa tu conexión e inténtalo de nuevo.
+        </p>
+      } @else if (results().length > 0) {
+        <ul
+          class="divide-y divide-border rounded-md border border-border"
+          aria-label="Clientes encontrados"
+        >
+          @for (owner of results(); track owner.id) {
+            <li>
+              <button
+                type="button"
+                class="flex w-full flex-col items-start px-3 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                (click)="picked.emit(owner)"
+              >
+                <span class="font-medium text-fg">{{ owner.fullName }}</span>
+                @if (owner.phone) {
+                  <span class="text-xs text-fg-muted">{{ owner.phone }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="text-xs text-danger-600" role="alert">{{ error() }}</p>
+    }
+    <p class="text-xs text-fg-muted">
+      ¿No está?
+      <a routerLink="/customers" target="_blank" rel="noopener" class="text-primary-600 underline">
+        Registra al cliente en Clientes
+      </a>
+      y vuelve a buscarlo.
+    </p>
+  }
+</div>

@@ -1,7 +1,12 @@
 <div class="max-w-3xl mx-auto flex flex-col gap-6">
-  <div>
-    <h1 class="text-2xl font-bold text-fg">Vehículos</h1>
-    <p class="text-sm text-fg-muted mt-1">Los vehículos que llegan a tu taller.</p>
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-fg">Vehículos</h1>
+      <p class="text-sm text-fg-muted mt-1">Los vehículos que llegan a tu taller.</p>
+    </div>
+    @if (canManage()) {
+      <app-button (clicked)="dialog.openCreate()">Nuevo vehículo</app-button>
+    }
   </div>
 
   <app-search-box
@@ -36,6 +41,16 @@
         @for (vehicle of items(); track vehicle.id) {
           <li class="p-4 flex items-center justify-between gap-3">
             <app-vehicle-card [vehicle]="vehicle" class="contents" />
+            @if (canManage()) {
+              <app-button
+                variant="ghost"
+                size="sm"
+                [ariaLabel]="'Editar el vehículo ' + vehicle.licensePlate"
+                (clicked)="dialog.openEdit(vehicle.id, vehicle.owner)"
+              >
+                Editar
+              </app-button>
+            }
           </li>
         } @empty {
           <li class="p-6 text-sm text-fg-muted">
@@ -65,4 +80,28 @@
       }
     }
   </app-card>
+
+  @if (canManage()) {
+    <app-vehicle-dialog
+      [(open)]="dialog.isOpen"
+      [title]="dialog.title()"
+      [view]="dialog.view()"
+      [initial]="dialog.editInitial()"
+      [submitLabel]="dialog.editingId() ? 'Guardar cambios' : 'Registrar vehículo'"
+      [isSubmitting]="form.isSubmitting()"
+      [error]="form.error()"
+      [plateConflict]="form.conflict()"
+      [ownerEditable]="!dialog.editingId()"
+      [owner]="dialog.owner()"
+      [ownerResults]="form.ownerResults()"
+      [ownerSearching]="form.ownerSearching()"
+      [ownerSearchError]="form.ownerSearchError()"
+      (submitted)="dialog.submit($event)"
+      (ownerSearched)="dialog.searchOwners($event)"
+      (ownerPicked)="dialog.pickOwner($event)"
+      (ownerCleared)="dialog.clearOwner()"
+      (retry)="dialog.retryEdit()"
+      (existingOpened)="showByPlate($event)"
+    />
+  }
 </div>

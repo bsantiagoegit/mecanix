@@ -20,6 +20,36 @@ const vehicle = (n: number, over: Partial<VehicleSummary> = {}): VehicleSummary 
   ...over,
 });
 
+const owner = { id: 'c1', fullName: 'Carlos Cliente', phone: '0991000001' };
+
+/** Vehículo completo, como lo devuelve `getById` o `create`. */
+const full = {
+  id: 'v1',
+  licensePlate: 'PBA-0001',
+  make: 'Chevrolet',
+  model: 'Modelo1',
+  year: 2018,
+  vin: null,
+  hasKey: true,
+  keyCode: '4821',
+  color: 'Rojo',
+  transmission: 'manual',
+  notes: null,
+};
+
+const input = {
+  licensePlate: 'PBA-0001',
+  make: 'Chevrolet',
+  model: 'Modelo1',
+  year: 2018,
+  color: 'Rojo',
+  vin: '',
+  transmission: 'manual' as const,
+  hasKey: true,
+  keyCode: '4821',
+  notes: '',
+};
+
 const page = (n: number, hasMore = false): VehiclePage => ({
   items: Array.from({ length: n }, (_, i) => vehicle(i + 1)),
   hasMore,
@@ -41,9 +71,20 @@ function setup(
     search?: ReturnType<typeof vi.fn>;
     active?: boolean;
     q?: string;
+    nuevo?: string;
+    create?: ReturnType<typeof vi.fn>;
+    update?: ReturnType<typeof vi.fn>;
+    getById?: ReturnType<typeof vi.fn>;
+    getOwnerById?: ReturnType<typeof vi.fn>;
+    searchOwners?: ReturnType<typeof vi.fn>;
   } = {},
 ) {
   const search = options.search ?? vi.fn().mockResolvedValue(page(2));
+  const create = options.create ?? vi.fn().mockResolvedValue(full);
+  const update = options.update ?? vi.fn().mockResolvedValue(full);
+  const getById = options.getById ?? vi.fn().mockResolvedValue(full);
+  const getOwnerById = options.getOwnerById ?? vi.fn().mockResolvedValue(owner);
+  const searchOwners = options.searchOwners ?? vi.fn().mockResolvedValue([owner]);
   TestBed.configureTestingModule({
     imports: [VehicleListPage],
     providers: [
@@ -60,11 +101,16 @@ function setup(
           active: options.active === false ? null : ({ id: 'w1' } as never),
         },
       }),
-      { provide: VehiclesService, useValue: { search } },
+      {
+        provide: VehiclesService,
+        useValue: { search, create, update, getById, getOwnerById, searchOwners },
+      },
     ],
   });
+  const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture = TestBed.createComponent(VehicleListPage);
   if (options.q !== undefined) fixture.componentRef.setInput('q', options.q);
+  if (options.nuevo !== undefined) fixture.componentRef.setInput('nuevo', options.nuevo);
   const flush = async () => {
     await fixture.whenStable();
     fixture.detectChanges();
@@ -73,6 +119,12 @@ function setup(
   return {
     fixture,
     search,
+    create,
+    update,
+    getById,
+    getOwnerById,
+    searchOwners,
+    navigate,
     flush,
     component: fixture.componentInstance,
     element: fixture.nativeElement as HTMLElement,
@@ -326,16 +378,140 @@ describe('VehicleListPage', () => {
   });
 
   describe('roles', () => {
-    it.each(['owner', 'advisor', 'mechanic'] as const)(
-      'shows the same list to the %s, with no register button yet',
-      async (role) => {
-        const { flush, element } = setup({ role });
-        await flush();
-        expect(element.textContent).toContain('PBA-0001');
-        expect(
-          [...element.querySelectorAll('button')].map((b) => b.textContent?.trim()),
-        ).not.toContain('Nuevo vehículo');
-      },
-    );
+    const labels = (el: HTMLElement) =>
+      [...el.querySelectorAll('button')].map((b) => b.textContent?.trim());
+
+    it.each(['owner', 'advisor'] as const)('the %s can register and edit', async (role) => {
+      const { flush, element } = setup({ role });
+      await flush();
+      expect(labels(element)).toContain('Nuevo vehículo');
+      expect(labels(element).filter((l) => l === 'Editar')).toHaveLength(2);
+      expect(element.querySelector('dialog')).not.toBeNull();
+      expect(element.textContent).toContain('PBA-0001');
+    });
+
+    it('the mechanic sees the same list but cannot register, edit or open the dialog', async () => {
+      const { flush, element } = setup({ role: 'mechanic' });
+      await flush();
+      expect(element.textContent).toContain('PBA-0001');
+      expect(labels(element)).not.toContain('Nuevo vehículo');
+      expect(labels(element)).not.toContain('Editar');
+      expect(element.querySelector('dialog')).toBeNull();
+    });
+
+    it('names each Editar button after its vehicle', async () => {
+      const { flush, element } = setup();
+      await flush();
+      expect(
+        element.querySelector('button[aria-label="Editar el vehículo PBA-0001"]'),
+      ).not.toBeNull();
+    });
+  });
+
+  describe('the vehicle modal', () => {
+    it('opens clean to register, as a titled modal', async () => {
+      const { flush, element, component } = setup();
+      await flush();
+      [...element.querySelectorAll('button')]
+        .find((b) => b.textContent?.trim() === 'Nuevo vehículo')!
+        .click();
+      await flush();
+
+      const dialog = element.querySelector('dialog')!;
+      expect(dialog.open).toBe(true);
+      expect(dialog.textContent).toContain('Nuevo vehículo');
+      expect(dialog.textContent).toContain('Cliente dueño');
+      expect(component.dialog.owner()).toBeNull();
+    });
+
+    it('opens to edit with the vehicle loaded and its owner shown, not editable', async () => {
+      const { flush, element, getById } = setup();
+      await flush();
+      element
+        .querySelector<HTMLButtonElement>('button[aria-label="Editar el vehículo PBA-0001"]')!
+        .click();
+      await flush();
+      await flush();
+
+      expect(getById).toHaveBeenCalledWith('v1');
+      const dialog = element.querySelector('dialog')!;
+      expect(dialog.textContent).toContain('Editar vehículo');
+      expect(dialog.textContent).toContain('Nombre1 Apellido1');
+      expect(dialog.querySelector('app-owner-picker')).toBeNull();
+    });
+
+    it('registers a vehicle for the chosen customer and reloads the list', async () => {
+      const { flush, component, create, search } = setup();
+      await flush();
+      component.dialog.openCreate(owner);
+
+      await component.dialog.submit(input);
+      await flush();
+
+      expect(create).toHaveBeenCalledWith('w1', 'c1', input);
+      expect(component.dialog.isOpen()).toBe(false);
+      expect(search).toHaveBeenCalledTimes(2);
+    });
+
+    it('updates a vehicle and reloads the list', async () => {
+      const { flush, component, update, search } = setup();
+      await flush();
+      await component.dialog.openEdit('v1', null);
+      await component.dialog.submit({ ...input, color: 'Azul' });
+      await flush();
+
+      expect(update).toHaveBeenCalledWith('w1', 'v1', { ...input, color: 'Azul' });
+      expect(search).toHaveBeenCalledTimes(2);
+    });
+
+    it('looks for the vehicle that already has the plate in the list', async () => {
+      const search = vi
+        .fn()
+        .mockResolvedValueOnce(page(2))
+        .mockResolvedValueOnce({ items: [vehicle(1)], hasMore: false });
+      const { flush, component } = setup({ search });
+      await flush();
+
+      component.showByPlate('PBA-0001');
+      await flush();
+
+      expect(search).toHaveBeenLastCalledWith('w1', 'PBA-0001');
+      expect(component.query()).toBe('PBA-0001');
+    });
+  });
+
+  describe('registering for a customer (?nuevo=)', () => {
+    it('opens the register modal with that customer already chosen, and removes the param', async () => {
+      const { flush, component, getOwnerById, navigate } = setup({ nuevo: 'c1' });
+      await flush();
+      await flush();
+
+      expect(getOwnerById).toHaveBeenCalledWith('c1');
+      expect(component.dialog.isOpen()).toBe(true);
+      expect(component.dialog.title()).toBe('Nuevo vehículo');
+      expect(component.dialog.owner()).toEqual(owner);
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { nuevo: null }, replaceUrl: true }),
+      );
+    });
+
+    it('opens it for choosing a customer when that customer is gone', async () => {
+      const { flush, component } = setup({
+        nuevo: 'c9',
+        getOwnerById: vi.fn().mockResolvedValue(null),
+      });
+      await flush();
+      await flush();
+      expect(component.dialog.isOpen()).toBe(true);
+      expect(component.dialog.owner()).toBeNull();
+    });
+
+    it('does not open for a mechanic', async () => {
+      const { flush, component, getOwnerById } = setup({ role: 'mechanic', nuevo: 'c1' });
+      await flush();
+      expect(getOwnerById).not.toHaveBeenCalled();
+      expect(component.dialog.isOpen()).toBe(false);
+    });
   });
 });
