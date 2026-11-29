@@ -44,7 +44,7 @@ export class Modal {
 
   readonly classes = computed(() =>
     cn(
-      'm-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] rounded-lg border border-border bg-surface p-0 text-fg shadow-xl',
+      'm-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-hidden rounded-lg border border-border bg-surface p-0 text-fg shadow-xl',
       'backdrop:bg-black/50',
       this.size() === 'sm' && 'max-w-sm',
       this.size() === 'md' && 'max-w-lg',
