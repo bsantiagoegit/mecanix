@@ -69,8 +69,12 @@ export class CustomerForm {
   readonly identificationConflict = input<IdentificationConflict | null>(null);
   /** Muestra un botón "Cancelar" junto al de guardar (p. ej. dentro de un modal). */
   readonly cancellable = input(false);
+  /** Muestra "+ Vehículo": registrar al cliente y pasar enseguida a registrar su vehículo. */
+  readonly canAddVehicle = input(false);
 
   readonly submitted = output<CustomerInput>();
+  /** Lo mismo que `submitted`, pero el usuario quiere registrar también un vehículo del cliente. */
+  readonly submittedWithVehicle = output<CustomerInput>();
   readonly cancelled = output<void>();
   /** El usuario salió del campo de teléfono con un teléfono válido. */
   readonly phoneChecked = output<string>();
@@ -130,12 +134,14 @@ export class CustomerForm {
     });
   }
 
-  onSubmit(): void {
+  onSubmit(withVehicle = false): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    this.submitted.emit(normalizeInput(this.form.getRawValue() as CustomerInput));
+    const input = normalizeInput(this.form.getRawValue() as CustomerInput);
+    if (withVehicle) this.submittedWithVehicle.emit(input);
+    else this.submitted.emit(input);
   }
 
   /** Al salir del teléfono, si es válido, se pide comprobar si ya hay otros clientes con él. */
