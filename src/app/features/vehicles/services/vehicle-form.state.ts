@@ -40,15 +40,10 @@ export class VehicleFormState {
     this.ownerSearchError.set(false);
   }
 
-  /** Busca clientes por nombre, celular o cédula. Un texto vacío limpia los resultados. */
+  /** Busca clientes por nombre, celular o cédula. Un texto vacío trae los primeros del taller. */
   async searchOwners(workshopId: string, text: string): Promise<void> {
     const search = ++this.ownerSearch;
     this.ownerSearchError.set(false);
-    if (text.trim() === '') {
-      this.ownerResults.set([]);
-      this.ownerSearching.set(false);
-      return;
-    }
     this.ownerSearching.set(true);
     try {
       const results = await this.vehicles.searchOwners(workshopId, text);

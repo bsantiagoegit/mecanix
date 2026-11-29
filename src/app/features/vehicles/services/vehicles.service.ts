@@ -56,7 +56,7 @@ interface OwnerRow {
 const PLATE_INDEX = 'idx_vehicles_plate';
 
 /** Cuántos clientes se ofrecen al buscar propietario. */
-const OWNER_SEARCH_LIMIT = 8;
+const OWNER_SEARCH_LIMIT = 20;
 
 /** Acceso a los datos de vehículos (UC-VEH). Los componentes nunca llaman a Supabase. */
 @Injectable({ providedIn: 'root' })

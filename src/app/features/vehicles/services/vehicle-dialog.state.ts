@@ -81,10 +81,6 @@ export class VehicleDialogState {
     this.form.ownerResults.set([]);
   }
 
-  clearOwner(): void {
-    this.owner.set(null);
-  }
-
   async searchOwners(text: string): Promise<void> {
     const workshopId = this.workshops.activeId();
     if (workshopId) await this.form.searchOwners(workshopId, text);

@@ -94,15 +94,13 @@ describe('VehicleDialogState', () => {
       expect(state.owner()).toEqual(owner);
     });
 
-    it('picks and clears the owner, and drops the search results when one is picked', () => {
+    it('picks the owner, and drops the search results when one is picked', () => {
       const { state } = setup();
       state.openCreate();
       state.form.ownerResults.set([owner]);
       state.pickOwner(owner);
       expect(state.owner()).toEqual(owner);
       expect(state.form.ownerResults()).toEqual([]);
-      state.clearOwner();
-      expect(state.owner()).toBeNull();
     });
 
     it('searches owners in the active workshop', async () => {
