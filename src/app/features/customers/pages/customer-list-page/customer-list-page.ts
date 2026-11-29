@@ -138,4 +138,9 @@ export class CustomerListPage {
       if (request === this.requestId) this.isLoading.set(false);
     }
   }
+
+  /** Lleva a Vehículos con el modal de registrar abierto y este cliente como dueño. */
+  addVehicle(customerId: string): void {
+    void this.router.navigate(['/vehicles'], { queryParams: { nuevo: customerId } });
+  }
 }

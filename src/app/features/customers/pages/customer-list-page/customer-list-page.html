@@ -48,14 +48,26 @@
               <app-customer-card [customer]="customer" />
             </a>
             @if (canManage()) {
-              <app-button
-                variant="ghost"
-                size="sm"
-                [ariaLabel]="'Editar a ' + customer.firstName + ' ' + customer.lastName"
-                (clicked)="dialog.openEdit(customer.id)"
-              >
-                Editar
-              </app-button>
+              <div class="flex shrink-0 items-center gap-1">
+                <app-button
+                  variant="ghost"
+                  size="sm"
+                  [ariaLabel]="
+                    'Agregar un vehículo a ' + customer.firstName + ' ' + customer.lastName
+                  "
+                  (clicked)="addVehicle(customer.id)"
+                >
+                  + Vehículo
+                </app-button>
+                <app-button
+                  variant="ghost"
+                  size="sm"
+                  [ariaLabel]="'Editar a ' + customer.firstName + ' ' + customer.lastName"
+                  (clicked)="dialog.openEdit(customer.id)"
+                >
+                  Editar
+                </app-button>
+              </div>
             }
           </li>
         } @empty {
