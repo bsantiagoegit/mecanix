@@ -35,6 +35,7 @@ import {
   VehicleOwner,
   normalizeVehicleInput,
 } from '../../models/vehicle.model';
+import { MAKE_OPTIONS, modelOptionsFor } from '../../models/vehicle-catalog';
 import { OwnerPicker } from '../owner-picker/owner-picker';
 
 /** Choque de la placa escrita con la de otro vehículo (lo informa quien guarda). */
@@ -119,11 +120,11 @@ export class VehicleForm {
   readonly cancelled = output<void>();
   readonly ownerSearched = output<string>();
   readonly ownerPicked = output<OwnerOption>();
-  readonly ownerCleared = output<void>();
   /** El usuario pidió ver el vehículo que ya tiene esa placa: quien muestra el formulario lo cierra. */
   readonly existingOpened = output<string>();
 
   readonly transmissions = TRANSMISSIONS;
+  readonly makes = MAKE_OPTIONS;
 
   readonly form = this.fb.group({
     licensePlate: ['', [Validators.required, ecuadorPlateValidator]],
@@ -144,6 +145,9 @@ export class VehicleForm {
   readonly ownerMissing = signal(false);
 
   readonly hasKey = computed(() => !!this.values().hasKey);
+
+  /** Los modelos que se sugieren según la marca elegida (vacío si no está en el catálogo). */
+  readonly models = computed(() => modelOptionsFor(String(this.values().make ?? '')));
 
   /** El nombre del propietario cuando solo se muestra (editando). */
   readonly ownerName = computed(() => {
@@ -166,17 +170,15 @@ export class VehicleForm {
   });
 
   constructor() {
-    for (const field of [
-      'licensePlate',
-      'year',
-      'make',
-      'model',
-      'color',
-      'vin',
-      'notes',
-    ] as const) {
+    for (const field of ['licensePlate', 'year', 'color', 'vin', 'notes'] as const) {
       trimOnChange(this.form.controls[field]);
     }
+
+    // Cambiar la marca a mano deja sin sentido el modelo anterior (era de otra marca). Solo si el
+    // usuario la cambió: al cargar o limpiar el formulario el modelo viene con su marca.
+    this.form.controls.make.valueChanges.subscribe(() => {
+      if (this.form.controls.make.dirty) this.form.controls.model.setValue('');
+    });
 
     // Sin clave no hay clave que guardar (el campo se vacía y se deshabilita, así no se valida),
     // y con clave hay que pedirla. Se oculta en lugar de quitarse del DOM: al quitarlo, el

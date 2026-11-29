@@ -380,7 +380,7 @@ describe('VehiclesService', () => {
       expect(rpc).toHaveBeenCalledWith('search_customers', {
         p_workshop_id: 'w1',
         p_query: 'carlos',
-        p_limit: 8,
+        p_limit: 20,
         p_offset: 0,
       });
       expect(owners).toEqual([{ id: 'c1', fullName: 'Carlos Cliente', phone: '0991000001' }]);

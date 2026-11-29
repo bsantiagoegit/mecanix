@@ -17,7 +17,6 @@
       [error]="ownerMissing() ? 'Elige al cliente dueño del vehículo' : ''"
       (searched)="ownerSearched.emit($event)"
       (picked)="ownerPicked.emit($event)"
-      (cleared)="ownerCleared.emit()"
     />
   } @else if (ownerName(); as name) {
     <div>
@@ -78,16 +77,24 @@
   }
 
   <div class="grid gap-4 sm:grid-cols-2">
-    <app-input
+    <app-select
       label="Marca"
-      autocomplete="off"
+      placeholder="Elige o escribe la marca"
+      searchPlaceholder="Buscar o escribir la marca"
+      [options]="makes"
+      [searchable]="true"
+      [allowCustom]="true"
       [required]="true"
       formControlName="make"
       [error]="fieldError('make')"
     />
-    <app-input
+    <app-select
       label="Modelo"
-      autocomplete="off"
+      placeholder="Elige o escribe el modelo"
+      searchPlaceholder="Buscar o escribir el modelo"
+      [options]="models()"
+      [searchable]="true"
+      [allowCustom]="true"
       [required]="true"
       formControlName="model"
       [error]="fieldError('model')"

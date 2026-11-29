@@ -274,6 +274,70 @@ describe('VehicleForm', () => {
     });
   });
 
+  describe('make and model', () => {
+    const open = (el: HTMLElement, label: string, fixture: { detectChanges(): void }) => {
+      const select = [...el.querySelectorAll('app-select')].find((s) =>
+        s.textContent?.includes(label),
+      )!;
+      select.querySelector<HTMLButtonElement>('button[role="combobox"]')!.click();
+      fixture.detectChanges();
+      return select;
+    };
+
+    it('picks the make from a searchable list', () => {
+      const { fixture, component, element } = setup();
+      const select = open(element, 'Marca', fixture);
+      const input = select.querySelector<HTMLInputElement>('input[type="text"]')!;
+      input.value = 'toyo';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      const options = [...select.querySelectorAll<HTMLElement>('[role="option"]')];
+      expect(options.map((o) => o.textContent!.trim())).toContain('Toyota');
+      options.find((o) => o.textContent!.trim() === 'Toyota')!.click();
+      expect(component.form.controls.make.value).toBe('Toyota');
+    });
+
+    it('suggests the models of the chosen make', () => {
+      const { fixture, component, element } = setup();
+      component.form.patchValue({ make: 'Kia' });
+      fixture.detectChanges();
+      const select = open(element, 'Modelo', fixture);
+      const labels = [...select.querySelectorAll<HTMLElement>('[role="option"]')].map((o) =>
+        o.textContent!.trim(),
+      );
+      expect(labels).toContain('Rio');
+      expect(labels).not.toContain('Corolla');
+    });
+
+    it('lets the user write a make or a model that is not in the list', () => {
+      const { fixture, component, element } = setup();
+      const select = open(element, 'Marca', fixture);
+      const input = select.querySelector<HTMLInputElement>('input[type="text"]')!;
+      input.value = 'Marca Rara';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      const custom = [...select.querySelectorAll<HTMLElement>('[role="option"]')].find((o) =>
+        o.textContent!.includes('Usar «Marca Rara»'),
+      )!;
+      custom.click();
+      expect(component.form.controls.make.value).toBe('Marca Rara');
+    });
+
+    it('forgets the model when the user changes the make, but not when the form is loaded', () => {
+      const { fixture, component, element } = setup({
+        initial: { ...(valid as object), year: 2018, hasKey: false } as unknown as VehicleInput,
+      });
+      expect(component.form.controls.model.value).toBe('Spark');
+
+      const select = open(element, 'Marca', fixture);
+      [...select.querySelectorAll<HTMLElement>('[role="option"]')]
+        .find((o) => o.textContent!.trim() === 'Kia')!
+        .click();
+      expect(component.form.controls.make.value).toBe('Kia');
+      expect(component.form.controls.model.value).toBe('');
+    });
+  });
+
   describe('the owner', () => {
     it('asks for the customer when registering, and does not submit without one', () => {
       const { element, component, submitted, submit } = setup({ ownerEditable: true });
@@ -303,9 +367,11 @@ describe('VehicleForm', () => {
       component.ownerPicked.subscribe((o) => picked.push(o));
       fixture.componentRef.setInput('ownerResults', [owner]);
       fixture.detectChanges();
-      (fixture.nativeElement as HTMLElement)
-        .querySelector<HTMLButtonElement>('ul[aria-label="Clientes encontrados"] button')!
-        .click();
+      const element = fixture.nativeElement as HTMLElement;
+      element.querySelector<HTMLButtonElement>('app-owner-picker button[role="combobox"]')!.click();
+      fixture.detectChanges();
+      expect(searched).toEqual(['']);
+      element.querySelector<HTMLElement>('app-owner-picker [role="option"]')!.click();
       expect(picked).toEqual([owner]);
     });
 

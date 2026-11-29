@@ -121,12 +121,11 @@ describe('VehicleFormState', () => {
       expect(state.ownerSearching()).toBe(false);
     });
 
-    it('an empty text clears the results without searching', async () => {
+    it('an empty text asks for the first customers of the workshop', async () => {
       const { state, searchOwners } = setup();
-      await state.searchOwners('w1', 'carlos');
       await state.searchOwners('w1', '   ');
-      expect(state.ownerResults()).toEqual([]);
-      expect(searchOwners).toHaveBeenCalledTimes(1);
+      expect(searchOwners).toHaveBeenCalledWith('w1', '   ');
+      expect(state.ownerResults()).toHaveLength(1);
     });
 
     it('flags a failed search instead of showing an empty list', async () => {

@@ -35,7 +35,6 @@ export class VehicleDialog {
   readonly submitted = output<VehicleInput>();
   readonly ownerSearched = output<string>();
   readonly ownerPicked = output<OwnerOption>();
-  readonly ownerCleared = output<void>();
   readonly retry = output<void>();
   /** El usuario pidió ver el vehículo que ya tiene esa placa; el modal se cierra. */
   readonly existingOpened = output<string>();

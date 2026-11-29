@@ -89,10 +89,10 @@ Cada fallo tiene su mensaje ("La placa debe tener 3 letras y 3 o 4 números, com
   - Usuario autenticado con rol `advisor` u `owner` en el taller activo.
   - Existe al menos un cliente registrado (o se crea inline).
 - **Flujo principal**:
-  1. Advisor navega a "Vehículos" y toca "Nuevo vehículo": el formulario se abre en una **ventana modal** sobre la lista, sin cambiar de pantalla (o toca "Registrar vehículo" en el detalle de un cliente, y el modal se abre con ese cliente ya elegido).
-  2. Ingresa datos obligatorios: placa, marca, modelo, año.
+  1. Advisor navega a "Vehículos" y toca "Nuevo vehículo": el formulario se abre en una **ventana modal** sobre la lista, sin cambiar de pantalla. También se llega con el cliente ya elegido: desde **"+ Vehículo"** en el formulario de registro de un cliente (guarda al cliente y abre este modal), o desde "Registrar vehículo" en el detalle de un cliente.
+  2. Ingresa datos obligatorios: placa, año y, **eligiéndolas de un desplegable con buscador**, marca y modelo (o escribiendo una que no esté en la lista).
   3. Opcionalmente ingresa: color, VIN, tipo de transmisión, notas.
-  4. **Elige al cliente dueño** buscándolo entre los clientes del taller (por nombre, celular o cédula). Si todavía no está registrado, un enlace lo lleva a "Clientes" para registrarlo y volver.
+  4. **Elige al cliente dueño** en un desplegable con buscador (por nombre, celular o cédula) que ya trae los primeros clientes del taller. Si todavía no está registrado, un enlace lo lleva a "Clientes" para registrarlo y volver.
   5. El checkbox `has_key` ("Tiene clave") viene marcado; si el vehículo no tiene, lo desmarca.
   6. **Con clave**, ingresa la clave en el input que aparece (oculta, con botón de ojo).
   7. Guarda el vehículo.
@@ -101,7 +101,7 @@ Cada fallo tiene su mensaje ("La placa debe tener 3 letras y 3 o 4 números, com
   10. Sistema cierra el modal, confirma el registro y actualiza la lista.
 - **Flujos alternativos**:
   - **Placa duplicada en el taller**: sistema bloquea el guardado, nombra el vehículo que ya la tiene y ofrece "Ver vehículo" (lo busca en la lista; cuando exista el detalle, irá a él).
-  - **Cliente no existe**: el formulario no crea clientes (los features no comparten componentes): el enlace "Registrar un cliente" lleva a "Clientes" (UC-CUST-01). Desde el detalle del cliente recién creado, "Registrar vehículo" abre este mismo modal con él ya elegido.
+  - **Cliente no existe**: el formulario no crea clientes (los features no comparten componentes): el enlace "Registrar un cliente" lleva a "Clientes" (UC-CUST-01). Para no salir de Clientes a medias, el formulario de registro de cliente tiene **"+ Vehículo"**: guarda al cliente y abre este modal con él ya elegido. Desde el detalle de un cliente, "Registrar vehículo" hace lo mismo.
   - **Vehículo sin clave**: el usuario desmarca el checkbox; `has_key = false` y `key_code = NULL`.
   - **Cerrar el modal**: "Cancelar", la X o `Esc`, sin guardar; un clic fuera no lo cierra.
   - **Sin conexión o error del servidor**: el modal queda abierto y conserva lo escrito.
