@@ -1,11 +1,14 @@
 import {
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   forwardRef,
   inject,
   input,
   model,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -28,10 +31,19 @@ interface PanelPosition {
 }
 
 let nextId = 0;
+
+/** Compara sin mayúsculas ni tildes ("Mazda" encuentra "mazda"; "Kia" no distingue "Kía"). */
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
 const PANEL_MAX_HEIGHT = 240;
 const PANEL_GAP = 4;
 const VIEWPORT_MARGIN = 8;
 const TYPEAHEAD_RESET_MS = 600;
+const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * Desplegable propio (patrón ARIA "select-only combobox"): se ve igual en todos los sistemas
@@ -54,8 +66,10 @@ const TYPEAHEAD_RESET_MS = 600;
 })
 export class Select implements ControlValueAccessor {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   readonly selectId = `select-${nextId++}`;
   readonly listboxId = `${this.selectId}-listbox`;
@@ -71,6 +85,22 @@ export class Select implements ControlValueAccessor {
   readonly ariaLabel = input<string | null>(null);
   readonly size = input<'sm' | 'md'>('md');
 
+  /** Muestra un buscador dentro del panel que filtra las opciones por lo que se escribe. */
+  readonly searchable = input(false);
+  /** Las opciones las filtra quien usa el componente (p. ej. con una consulta): no se filtra aquí. */
+  readonly remote = input(false);
+  /** Deja usar un texto que no está en la lista ("Usar «texto»"); el valor es ese texto. */
+  readonly allowCustom = input(false);
+  /** Hay una búsqueda remota en curso. */
+  readonly searching = input(false);
+  readonly searchPlaceholder = input('Buscar…');
+  readonly emptyText = input('Sin resultados');
+  /** Texto del valor elegido cuando no está entre las opciones actuales (resultado de otra búsqueda). */
+  readonly selectedLabel = input<string | null>(null);
+
+  /** Lo escrito en el buscador (con espera), para quien filtra las opciones; también al abrir (vacío). */
+  readonly searched = output<string>();
+
   readonly value = model<string | null>(null);
 
   readonly isOpen = signal(false);
@@ -85,7 +115,29 @@ export class Select implements ControlValueAccessor {
 
   readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
 
-  readonly selected = computed(() => this.options().find((o) => o.value === this.value()) ?? null);
+  readonly query = signal('');
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Las opciones que se ven: filtradas por lo escrito y, si se permite, con el texto propio. */
+  readonly visibleOptions = computed<readonly SelectOption[]>(() => {
+    const all = this.options();
+    const text = this.query().trim();
+    if (!this.searchable() || !text) return all;
+    const found = this.remote() ? all : all.filter((o) => fold(o.label).includes(fold(text)));
+    const exact = all.some((o) => fold(o.label) === fold(text));
+    return this.allowCustom() && !exact
+      ? [...found, { value: text, label: `Usar «${text}»` }]
+      : found;
+  });
+
+  readonly selected = computed<SelectOption | null>(() => {
+    const value = this.value();
+    const found = this.options().find((o) => o.value === value);
+    if (found) return found;
+    if (!value) return null;
+    if (this.selectedLabel()) return { value, label: this.selectedLabel()! };
+    return this.allowCustom() ? { value, label: value } : null;
+  });
 
   readonly triggerClasses = computed(() =>
     cn(
@@ -137,25 +189,35 @@ export class Select implements ControlValueAccessor {
 
   open(): void {
     if (this.isDisabled() || this.isOpen()) return;
-    const options = this.options();
+    this.query.set('');
+    const options = this.visibleOptions();
     const selectedIndex = options.findIndex((o) => o.value === this.value() && !o.disabled);
     this.position.set(this.computePosition());
     this.activeIndex.set(selectedIndex >= 0 ? selectedIndex : this.nextEnabled(-1, 1));
     this.isOpen.set(true);
     document.addEventListener('scroll', this.onAnyScroll, true);
-    queueMicrotask(() => this.scrollActiveIntoView());
+    if (this.searchable() && this.remote()) this.searched.emit('');
+    // El panel existe tras el siguiente pintado: recién entonces se puede enfocar el buscador.
+    afterNextRender(
+      () => {
+        this.searchInput()?.nativeElement.focus();
+        this.scrollActiveIntoView();
+      },
+      { injector: this.injector },
+    );
   }
 
   close(): void {
     if (!this.isOpen()) return;
     this.isOpen.set(false);
     document.removeEventListener('scroll', this.onAnyScroll, true);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
     this.activeIndex.set(-1);
     this.onTouched();
   }
 
   private choose(index: number): void {
-    const option = this.options()[index];
+    const option = this.visibleOptions()[index];
     if (!option || option.disabled) return;
     this.close();
     this.trigger()?.nativeElement.focus();
@@ -169,7 +231,7 @@ export class Select implements ControlValueAccessor {
   }
 
   onOptionHover(index: number): void {
-    if (!this.options()[index]?.disabled) this.activeIndex.set(index);
+    if (!this.visibleOptions()[index]?.disabled) this.activeIndex.set(index);
   }
 
   // ---- Teclado ----
@@ -195,14 +257,15 @@ export class Select implements ControlValueAccessor {
         this.activeIndex.set(
           event.key === 'Home'
             ? this.nextEnabled(-1, 1)
-            : this.nextEnabled(this.options().length, -1),
+            : this.nextEnabled(this.visibleOptions().length, -1),
         );
         this.scrollActiveIntoView();
         return;
       }
       case 'Enter':
       case ' ': {
-        if (event.key === ' ' && this.typeahead) break; // el espacio forma parte de lo que se escribe
+        // En el buscador el espacio es un carácter más.
+        if (event.key === ' ' && (this.typeahead || this.searchable())) break;
         event.preventDefault();
         if (open) this.choose(this.activeIndex());
         else this.open();
@@ -214,6 +277,7 @@ export class Select implements ControlValueAccessor {
         event.preventDefault();
         event.stopPropagation();
         this.close();
+        this.trigger()?.nativeElement.focus();
         return;
       }
       case 'Tab': {
@@ -222,7 +286,13 @@ export class Select implements ControlValueAccessor {
       }
     }
 
-    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (
+      !this.searchable() &&
+      event.key.length === 1 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
       this.onTypeahead(event.key);
     }
   }
@@ -235,11 +305,21 @@ export class Select implements ControlValueAccessor {
 
   /** Siguiente opción habilitada a partir de `from` en la dirección `step`; -1 si no hay. */
   private nextEnabled(from: number, step: 1 | -1): number {
-    const options = this.options();
+    const options = this.visibleOptions();
     for (let i = from + step; i >= 0 && i < options.length; i += step) {
       if (!options[i].disabled) return i;
     }
     return from >= 0 && from < options.length ? from : -1;
+  }
+
+  /** Lo escrito en el buscador: filtra y, si las opciones son remotas, avisa con espera. */
+  onSearchInput(text: string): void {
+    this.query.set(text);
+    this.activeIndex.set(this.nextEnabled(-1, 1));
+    if (this.remote()) {
+      if (this.searchTimer) clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => this.searched.emit(text.trim()), SEARCH_DEBOUNCE_MS);
+    }
   }
 
   private onTypeahead(char: string): void {
@@ -247,7 +327,7 @@ export class Select implements ControlValueAccessor {
     if (this.typeaheadTimer) clearTimeout(this.typeaheadTimer);
     this.typeaheadTimer = setTimeout(() => (this.typeahead = ''), TYPEAHEAD_RESET_MS);
 
-    const options = this.options();
+    const options = this.visibleOptions();
     const start = Math.max(this.activeIndex(), 0);
     const ordered = [...options.keys()].map((i) => (i + start) % options.length);
     // Una letra repetida recorre las opciones que empiezan igual: se busca desde la siguiente.
@@ -291,7 +371,7 @@ export class Select implements ControlValueAccessor {
       bottom: up ? window.innerHeight - rect.top + PANEL_GAP : null,
       left: rect.left,
       width: rect.width,
-      maxHeight: Math.max(96, Math.min(PANEL_MAX_HEIGHT, room)),
+      maxHeight: Math.max(96, Math.min(PANEL_MAX_HEIGHT + (this.searchable() ? 52 : 0), room)),
     };
   }
 

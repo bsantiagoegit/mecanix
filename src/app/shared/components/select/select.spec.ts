@@ -233,3 +233,161 @@ describe('Select without a visible label', () => {
     expect(fixture.componentInstance.value()).toBe('advisor');
   });
 });
+
+@Component({
+  imports: [Select],
+  template: `
+    <app-select
+      label="Marca"
+      [options]="options()"
+      [searchable]="true"
+      [allowCustom]="allowCustom()"
+      [remote]="remote()"
+      [searching]="searching()"
+      [selectedLabel]="selectedLabel()"
+      [value]="value()"
+      (valueChange)="value.set($event)"
+      (searched)="searched.push($event)"
+    />
+  `,
+})
+class SearchHost {
+  readonly options = signal<SelectOption[]>([
+    { value: 'kia', label: 'Kía' },
+    { value: 'mazda', label: 'Mazda' },
+    { value: 'toyota', label: 'Toyota' },
+  ]);
+  readonly allowCustom = signal(false);
+  readonly remote = signal(false);
+  readonly searching = signal(false);
+  readonly selectedLabel = signal<string | null>(null);
+  readonly value = signal<string | null>(null);
+  readonly searched: string[] = [];
+}
+
+describe('Select (searchable)', () => {
+  function searchSetup() {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(SearchHost);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const open = () => {
+      el.querySelector<HTMLButtonElement>('button[role="combobox"]')!.click();
+      fixture.detectChanges();
+    };
+    const type = (text: string) => {
+      const input = el.querySelector<HTMLInputElement>('input[type="text"]')!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const labels = () =>
+      [...el.querySelectorAll<HTMLElement>('[role="option"]')].map((o) => o.textContent!.trim());
+    return { fixture, host: fixture.componentInstance, el, open, type, labels };
+  }
+  afterEach(() => vi.useRealTimers());
+
+  it('has a search field inside the panel, with the focus on it', async () => {
+    const { el, open } = searchSetup();
+    expect(el.querySelector('input[type="text"]')).toBeNull();
+    open();
+    await Promise.resolve();
+    expect(el.querySelector('input[type="text"]')).not.toBeNull();
+    expect(document.activeElement).toBe(el.querySelector('input[type="text"]'));
+  });
+
+  it('filters the options by what is typed, ignoring case and accents', () => {
+    const { open, type, labels } = searchSetup();
+    open();
+    expect(labels()).toEqual(['Kía', 'Mazda', 'Toyota']);
+    type('kia');
+    expect(labels()).toEqual(['Kía']);
+    type('zzz');
+    expect(labels()).toEqual([]);
+  });
+
+  it('says there are no results', () => {
+    const { el, open, type } = searchSetup();
+    open();
+    type('zzz');
+    expect(el.textContent).toContain('Sin resultados');
+  });
+
+  it('picks the first match with Enter from the search field', () => {
+    const { fixture, host, el, open, type } = searchSetup();
+    open();
+    type('maz');
+    el.querySelector('input')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    fixture.detectChanges();
+    expect(host.value()).toBe('mazda');
+  });
+
+  it('writing a space does not pick anything', () => {
+    const { fixture, host, el, open } = searchSetup();
+    open();
+    el.querySelector('input')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+    );
+    fixture.detectChanges();
+    expect(host.value()).toBeNull();
+  });
+
+  it('offers the typed text as a value when custom values are allowed', () => {
+    const { fixture, host, open, type, labels } = searchSetup();
+    host.allowCustom.set(true);
+    fixture.detectChanges();
+    open();
+    type('Marca Rara');
+    expect(labels()).toEqual(['Usar «Marca Rara»']);
+    fixture.nativeElement.querySelector('[role="option"]').click();
+    fixture.detectChanges();
+    expect(host.value()).toBe('Marca Rara');
+    expect(fixture.nativeElement.querySelector('button[role="combobox"]').textContent).toContain(
+      'Marca Rara',
+    );
+  });
+
+  it('does not offer the text as custom when it is exactly an option', () => {
+    const { fixture, host, open, type, labels } = searchSetup();
+    host.allowCustom.set(true);
+    fixture.detectChanges();
+    open();
+    type('mazda');
+    expect(labels()).toEqual(['Mazda']);
+  });
+
+  it('with remote options it does not filter, and asks for them on open and after a pause', () => {
+    const { fixture, host, open, type, labels } = searchSetup();
+    host.remote.set(true);
+    fixture.detectChanges();
+    open();
+    expect(host.searched).toEqual(['']);
+    type('  ma  ');
+    expect(labels()).toEqual(['Kía', 'Mazda', 'Toyota']);
+    expect(host.searched).toEqual(['']);
+    vi.advanceTimersByTime(300);
+    expect(host.searched).toEqual(['', 'ma']);
+  });
+
+  it('shows the label of a value that the options no longer list', () => {
+    const { fixture, host, el } = searchSetup();
+    host.value.set('x1');
+    host.selectedLabel.set('Cliente Uno · 0991111111');
+    fixture.detectChanges();
+    expect(el.querySelector('button[role="combobox"]')!.textContent).toContain(
+      'Cliente Uno · 0991111111',
+    );
+  });
+
+  it('says it is searching while the remote options come', () => {
+    const { fixture, host, el, open } = searchSetup();
+    host.remote.set(true);
+    host.options.set([]);
+    host.searching.set(true);
+    fixture.detectChanges();
+    open();
+    expect(el.textContent).toContain('Buscando');
+  });
+});

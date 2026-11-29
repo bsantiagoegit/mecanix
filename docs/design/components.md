@@ -178,12 +178,17 @@ La validación está en `@shared/utils/password.validator.ts` (`passwordValidato
 - `hint`, `error`: `string`.
 - `required`, `disabled`: `boolean`.
 - `size`: `'sm' | 'md'` (default: `'md'`; `sm` para filas y barras).
+- `searchable`: `boolean`. Agrega un **buscador dentro del panel** que filtra las opciones por lo escrito (sin distinguir mayúsculas ni tildes) y recibe el foco al abrir. Con buscador, las letras se escriben en él (no saltan de opción) y el espacio es un carácter más.
+- `remote`: `boolean`. Con `searchable`, las opciones las filtra quien lo usa (p. ej. con una consulta al servidor): no se filtra aquí. Emite `searched` **al abrir** (con texto vacío, para traer las primeras) y **tras una pausa de 300 ms** al escribir; `searching` muestra «Buscando…».
+- `allowCustom`: `boolean`. Con `searchable`, ofrece «Usar «texto»» cuando lo escrito no es una opción, y el valor pasa a ser ese texto (p. ej. una marca que no está en la lista).
+- `selectedLabel`: `string | null`. Texto del valor elegido cuando ya no está entre las opciones actuales (el cliente elegido en una búsqueda anterior).
+- `searchPlaceholder`, `emptyText`: textos del buscador y de «sin resultados».
 
 **Valor**: es un `ControlValueAccessor` (funciona con `formControlName` / `formControl`) y también suelto con `[value]` y `(valueChange)` (`model<string | null>`). Al cerrarse marca el control como `touched`.
 
 **Comportamiento**:
 
-- Es el patrón ARIA «select-only combobox»: un `<button role="combobox">` con `aria-expanded`, `aria-controls` y `aria-activedescendant`, y un `<ul role="listbox">` con `role="option"` y `aria-selected`. El foco se queda en el botón.
+- Es el patrón ARIA «select-only combobox»: un `<button role="combobox">` con `aria-expanded`, `aria-controls` y `aria-activedescendant`, y un `<ul role="listbox">` con `role="option"` y `aria-selected`. El foco se queda en el botón (con `searchable`, pasa al buscador del panel, que también es un `combobox`).
 - El panel es `position: fixed`: no lo recorta un contenedor con scroll (por ejemplo el cuerpo de un modal). Se abre hacia abajo y, si no cabe, hacia arriba; se cierra al desplazarse o cambiar el tamaño de la ventana.
 - La opción elegida lleva una marca (✓); las deshabilitadas no se pueden elegir ni recibir el foco con las flechas.
 

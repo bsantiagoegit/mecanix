@@ -38,44 +38,71 @@
   </button>
 
   @if (isOpen() && position(); as pos) {
-    <ul
+    <div
       #panel
-      role="listbox"
-      [id]="listboxId"
-      [attr.aria-labelledby]="label() ? selectId + '-label' : null"
-      [attr.aria-label]="label() ? null : ariaLabel()"
-      class="fixed z-[60] overflow-auto rounded-md border border-border bg-surface py-1 text-fg shadow-lg"
+      class="fixed z-[60] flex flex-col overflow-hidden rounded-md border border-border bg-surface text-fg shadow-lg"
       [style.top.px]="pos.top"
       [style.bottom.px]="pos.bottom"
       [style.left.px]="pos.left"
       [style.minWidth.px]="pos.width"
       [style.maxHeight.px]="pos.maxHeight"
     >
-      @for (option of options(); track option.value; let i = $index) {
-        <li
-          role="option"
-          [id]="optionId(i)"
-          [attr.aria-selected]="option.value === value()"
-          [attr.aria-disabled]="option.disabled || null"
-          [class]="optionClasses(option, i)"
-          (pointerdown)="$event.preventDefault()"
-          (click)="onOptionClick(i)"
-          (mousemove)="onOptionHover(i)"
-        >
-          <span
-            class="flex h-4 w-4 shrink-0 items-center justify-center text-primary-600"
-            aria-hidden="true"
-          >
-            @if (option.value === value()) {
-              <app-icon name="check" />
-            }
-          </span>
-          <span class="truncate" [class.font-medium]="option.value === value()">{{
-            option.label
-          }}</span>
-        </li>
+      @if (searchable()) {
+        <div class="shrink-0 border-b border-border p-2">
+          <input
+            #searchInput
+            type="text"
+            autocomplete="off"
+            role="combobox"
+            aria-expanded="true"
+            [attr.aria-controls]="listboxId"
+            [attr.aria-activedescendant]="activeIndex() >= 0 ? optionId(activeIndex()) : null"
+            [attr.aria-label]="searchPlaceholder()"
+            [placeholder]="searchPlaceholder()"
+            [value]="query()"
+            class="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm text-fg focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+            (input)="onSearchInput($any($event.target).value)"
+            (keydown)="onKeydown($event)"
+          />
+        </div>
       }
-    </ul>
+      <ul
+        role="listbox"
+        [id]="listboxId"
+        [attr.aria-labelledby]="label() ? selectId + '-label' : null"
+        [attr.aria-label]="label() ? null : ariaLabel()"
+        class="min-h-0 flex-1 overflow-auto py-1"
+      >
+        @for (option of visibleOptions(); track option.value; let i = $index) {
+          <li
+            role="option"
+            [id]="optionId(i)"
+            [attr.aria-selected]="option.value === value()"
+            [attr.aria-disabled]="option.disabled || null"
+            [class]="optionClasses(option, i)"
+            (pointerdown)="$event.preventDefault()"
+            (click)="onOptionClick(i)"
+            (mousemove)="onOptionHover(i)"
+          >
+            <span
+              class="flex h-4 w-4 shrink-0 items-center justify-center text-primary-600"
+              aria-hidden="true"
+            >
+              @if (option.value === value()) {
+                <app-icon name="check" />
+              }
+            </span>
+            <span class="truncate" [class.font-medium]="option.value === value()">{{
+              option.label
+            }}</span>
+          </li>
+        } @empty {
+          <li class="px-3 py-2 text-sm text-fg-muted" role="status">
+            {{ searching() ? 'Buscando…' : emptyText() }}
+          </li>
+        }
+      </ul>
+    </div>
   }
 
   @if (hint() && !error()) {
