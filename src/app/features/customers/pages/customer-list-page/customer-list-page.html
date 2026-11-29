@@ -98,7 +98,9 @@
       [error]="form.error()"
       [phoneWarning]="form.phoneWarning()"
       [identificationConflict]="form.conflict()"
+      [canAddVehicle]="!dialog.editingId()"
       (submitted)="dialog.submit($event)"
+      (submittedWithVehicle)="dialog.submit($event, true)"
       (phoneChecked)="dialog.checkPhone($event)"
       (retry)="dialog.retryEdit()"
     />

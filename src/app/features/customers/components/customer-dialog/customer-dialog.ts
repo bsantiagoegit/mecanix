@@ -27,7 +27,11 @@ export class CustomerDialog {
   readonly phoneWarning = input<PhoneWarning | null>(null);
   readonly identificationConflict = input<IdentificationConflict | null>(null);
 
+  /** Solo al registrar: muestra el botón "+ Vehículo". */
+  readonly canAddVehicle = input(false);
+
   readonly submitted = output<CustomerInput>();
+  readonly submittedWithVehicle = output<CustomerInput>();
   readonly phoneChecked = output<string>();
   readonly retry = output<void>();
 

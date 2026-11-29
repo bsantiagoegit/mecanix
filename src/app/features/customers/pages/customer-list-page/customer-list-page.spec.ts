@@ -448,6 +448,63 @@ describe('CustomerListPage', () => {
         expect(search).toHaveBeenCalledTimes(2);
       });
 
+      describe('"+ Vehículo"', () => {
+        it('is offered when registering, next to the submit button', async () => {
+          const { component, flush, element } = setup();
+          await flush();
+          component.dialog.openCreate();
+          await flush();
+          const labels = [...dialog(element).querySelectorAll('button')].map((b) =>
+            b.textContent?.trim(),
+          );
+          expect(labels).toContain('+ Vehículo');
+          expect(labels.indexOf('+ Vehículo')).toBeLessThan(labels.indexOf('Registrar cliente'));
+        });
+
+        it('registers the customer and opens the vehicle form with that customer as owner', async () => {
+          const { component, flush, create, toast } = setup();
+          await flush();
+          const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+          const success = vi.spyOn(toast, 'success');
+          component.dialog.openCreate();
+          await flush();
+
+          await component.dialog.submit(input, true);
+          await flush();
+
+          expect(create).toHaveBeenCalledWith('w1', input);
+          expect(success).toHaveBeenCalledWith('Cliente registrado');
+          expect(component.dialog.isOpen()).toBe(false);
+          expect(navigate).toHaveBeenCalledWith(['/vehicles'], {
+            queryParams: { nuevo: saved.id },
+          });
+        });
+
+        it('does not go to vehicles when the customer could not be saved', async () => {
+          const { component, flush } = setup({
+            create: vi.fn().mockRejectedValue(new Error('boom')),
+          });
+          await flush();
+          const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+          component.dialog.openCreate();
+          await flush();
+          await component.dialog.submit(input, true);
+          await flush();
+          expect(navigate).not.toHaveBeenCalled();
+          expect(component.dialog.isOpen()).toBe(true);
+        });
+
+        it('is not offered when editing', async () => {
+          const { component, flush, element } = setup();
+          await flush();
+          await component.dialog.openEdit('c1');
+          await flush();
+          expect(
+            [...dialog(element).querySelectorAll('button')].map((b) => b.textContent?.trim()),
+          ).not.toContain('+ Vehículo');
+        });
+      });
+
       it('does not save without an active workshop', async () => {
         const { component, create } = setup({ active: false });
         await component.dialog.submit(input);

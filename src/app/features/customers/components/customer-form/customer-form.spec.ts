@@ -213,6 +213,43 @@ describe('CustomerForm', () => {
     });
   });
 
+  describe('"+ Vehículo"', () => {
+    const button = (el: HTMLElement) =>
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('+ Vehículo'));
+
+    it('is not there by default', () => {
+      expect(button(setup().element)).toBeUndefined();
+    });
+
+    it('is there when asked for', () => {
+      expect(button(setup({ canAddVehicle: true }).element)).toBeDefined();
+    });
+
+    it('sends the customer to be saved with a vehicle after, and not as a plain save', () => {
+      const { component, submitted, element } = setup({ canAddVehicle: true });
+      const withVehicle: CustomerInput[] = [];
+      component.submittedWithVehicle.subscribe((v) => withVehicle.push(v));
+      component.form.patchValue(filled);
+      button(element)!.click();
+      expect(withVehicle).toEqual([filled]);
+      expect(submitted).toEqual([]);
+    });
+
+    it('does not send an invalid customer, and shows the errors', () => {
+      const { component, element } = setup({ canAddVehicle: true });
+      const withVehicle: CustomerInput[] = [];
+      component.submittedWithVehicle.subscribe((v) => withVehicle.push(v));
+      button(element)!.click();
+      expect(withVehicle).toEqual([]);
+      expect(component.form.controls.firstName.touched).toBe(true);
+    });
+
+    it('is disabled while saving', () => {
+      const { element } = setup({ canAddVehicle: true, isSubmitting: true });
+      expect(button(element)!.disabled).toBe(true);
+    });
+  });
+
   describe('initial values', () => {
     it('starts empty when registering', () => {
       const { component } = setup();

@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { WorkshopFacade } from '@core/workshops';
 import { ToastService } from '@shared/services/toast.service';
 import { CustomerInput, customerToInput, isSameInput } from '../models/customer.model';
@@ -18,6 +19,7 @@ export class CustomerDialogState {
   private readonly customers = inject(CustomersService);
   private readonly workshops = inject(WorkshopFacade);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
   readonly form = inject(CustomerFormState);
 
   /** El modal está abierto (para registrar o para editar). */
@@ -63,8 +65,13 @@ export class CustomerDialogState {
     this.isOpen.set(false);
   }
 
-  /** Guarda lo escrito: registra o actualiza según el modal; si sale bien, lo cierra y avisa. */
-  async submit(input: CustomerInput): Promise<void> {
+  /**
+   * Guarda lo escrito: registra o actualiza según el modal; si sale bien, lo cierra y avisa.
+   * Con `thenAddVehicle` (solo al registrar) lleva después a Vehículos con el modal de registro
+   * abierto y este cliente ya elegido como dueño (`/vehicles?nuevo=<id>`): los features no se
+   * importan entre sí, así que se pasa por la ruta.
+   */
+  async submit(input: CustomerInput, thenAddVehicle = false): Promise<void> {
     const workshopId = this.workshops.activeId();
     if (!workshopId || this.form.isSubmitting()) return;
 
@@ -92,6 +99,10 @@ export class CustomerDialogState {
 
     this.close();
     this.toast.success(id ? 'Cambios guardados' : 'Cliente registrado');
+    if (!id && thenAddVehicle) {
+      await this.router.navigate(['/vehicles'], { queryParams: { nuevo: result.customer.id } });
+      return;
+    }
     this.onSaved();
   }
 

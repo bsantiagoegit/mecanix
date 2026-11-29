@@ -64,7 +64,7 @@ El estado es local a la página (signals): no hay slice de NgRx porque no es est
 
 Registrar y editar usan **el mismo modal** (`app-modal`, ver [componentes](../../../../docs/design/components.md)) y el mismo formulario, en `CustomerListPage`. Solo existen para `owner` y `advisor`:
 
-- **Registrar**: el botón "Nuevo cliente" de arriba lo abre con un formulario limpio ("Registrar cliente").
+- **Registrar**: el botón "Nuevo cliente" de arriba lo abre con un formulario limpio ("Registrar cliente"). Junto a él está **"+ Vehículo"** (solo al registrar): guarda al cliente y lleva a `/vehicles?nuevo=<id>`, donde se abre el modal de registrar vehículo con ese cliente ya elegido como dueño. Pasa por la ruta porque los features no se importan entre sí; si el guardado falla, no se navega y el modal sigue abierto.
 - **Editar**: el botón "Editar" de cada fila lo abre titulado "Editar cliente". La lista no trae la dirección, así que primero se carga el cliente completo (`getById`) y el modal muestra un esqueleto del formulario ("Cargando cliente" para lectores de pantalla); si no existe más o no se puede cargar, muestra "Cliente no encontrado" o el error con "Reintentar". Se descarta la respuesta si el modal se cerró o se abrió otro cliente mientras cargaba. Cuando exista el detalle del cliente, también podrá abrir este modal.
 - **Al guardar con éxito** el modal se cierra, se avisa con un toast ("Cliente registrado" o "Cambios guardados") y se actualiza la lista. Si falla, se queda abierto con lo escrito. Editando, si no hay cambios (comparando ya normalizado) no se llama al servidor y se avisa. Se cierra con "Cancelar", la X o `Esc` (se descarta lo escrito); un clic fuera **no** lo cierra.
 

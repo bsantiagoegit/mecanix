@@ -109,6 +109,16 @@
         Cancelar
       </app-button>
     }
+    @if (canAddVehicle()) {
+      <app-button
+        variant="secondary"
+        ariaLabel="Registrar al cliente y agregar su vehículo"
+        [disabled]="isSubmitting()"
+        (clicked)="onSubmit(true)"
+      >
+        + Vehículo
+      </app-button>
+    }
     <app-button type="submit" [loading]="isSubmitting()">{{ submitLabel() }}</app-button>
   </div>
 </form>
