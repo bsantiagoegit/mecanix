@@ -100,7 +100,7 @@ Cada fallo tiene su mensaje ("La placa debe tener 3 letras y 3 o 4 números, com
   9. Sistema crea, **en una sola operación**, la fila en `vehicles` (con `has_key` y `key_code`) y la fila en `vehicle_ownerships` (`started_at` = ahora): o se crean las dos o ninguna.
   10. Sistema cierra el modal, confirma el registro y actualiza la lista.
 - **Flujos alternativos**:
-  - **Placa duplicada en el taller**: sistema bloquea el guardado, nombra el vehículo que ya la tiene y enlaza a su detalle.
+  - **Placa duplicada en el taller**: sistema bloquea el guardado, nombra el vehículo que ya la tiene y ofrece "Ver vehículo" (lo busca en la lista; cuando exista el detalle, irá a él).
   - **Cliente no existe**: el formulario no crea clientes (los features no comparten componentes): el enlace "Registrar un cliente" lleva a "Clientes" (UC-CUST-01). Desde el detalle del cliente recién creado, "Registrar vehículo" abre este mismo modal con él ya elegido.
   - **Vehículo sin clave**: el usuario desmarca el checkbox; `has_key = false` y `key_code = NULL`.
   - **Cerrar el modal**: "Cancelar", la X o `Esc`, sin guardar; un clic fuera no lo cierra.
