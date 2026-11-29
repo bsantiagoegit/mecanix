@@ -374,6 +374,27 @@ describe('CustomerListPage', () => {
       },
     );
 
+    it.each(['owner', 'advisor'] as const)(
+      '%s adds a vehicle to a customer from the list, with that customer as owner',
+      async (role) => {
+        const { flush, element } = setup({ role });
+        await flush();
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        const button = element.querySelector<HTMLButtonElement>(
+          'button[aria-label="Agregar un vehículo a Nombre1 Apellido1"]',
+        )!;
+        expect(button.textContent).toContain('+ Vehículo');
+        button.click();
+        expect(navigate).toHaveBeenCalledWith(['/vehicles'], { queryParams: { nuevo: 'c1' } });
+      },
+    );
+
+    it('the mechanic has no "+ Vehículo" button', async () => {
+      const { flush, element } = setup({ role: 'mechanic' });
+      await flush();
+      expect(element.textContent).not.toContain('+ Vehículo');
+    });
+
     it('the mechanic searches only by name and is told so', async () => {
       const { component, flush, element } = setup({ role: 'mechanic' });
       await flush();

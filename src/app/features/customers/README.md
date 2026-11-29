@@ -46,7 +46,7 @@ features/customers/
 | `/customers`     | `CustomerListPage`   | `workshopGuard` del shell: cualquier rol con taller, también el mecánico             |
 | `/customers/:id` | `CustomerDetailPage` | Igual. Un id inexistente, de otro taller o eliminado muestra "Cliente no encontrado" |
 
-El enlace "Clientes" del encabezado lo ven los tres roles; el botón "Nuevo cliente" y el "Editar" de cada fila, solo `owner` y `advisor`. **Registrar y editar no tienen ruta**: son un modal, el mismo en la lista y en el detalle. La autoridad real es la base de datos (RLS y triggers), no el guard.
+El enlace "Clientes" del encabezado lo ven los tres roles; el botón "Nuevo cliente" y, en cada fila, "+ Vehículo" (abre `/vehicles?nuevo=<id>` con ese cliente como dueño) y "Editar", solo `owner` y `advisor`. **Registrar y editar no tienen ruta**: son un modal, el mismo en la lista y en el detalle. La autoridad real es la base de datos (RLS y triggers), no el guard.
 
 ## Búsqueda y paginación
 
