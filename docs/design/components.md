@@ -137,7 +137,11 @@ La validación está en `@shared/utils/password.validator.ts` (`passwordValidato
 
 **Propósito**: campo de texto largo.
 
-**Inputs**: mismos que `app-input` + `rows` (default: 4), `maxLength`.
+**Inputs**: `label`, `placeholder`, `hint`, `error`, `required`, `disabled` (como `app-input`), `rows` (default: `4`) y `maxChars` (límite de caracteres; no se llama `maxlength` por la misma razón que en `app-input`). Con `maxChars` muestra un **contador** "12/500".
+
+**Valor**: `ControlValueAccessor` (`formControlName`) y `value` (`model<string>()`). Marca `touched` al salir.
+
+**Accesibilidad**: la etiqueta está asociada al campo; el error se anuncia (`role="alert"`) y se enlaza con `aria-describedby`.
 
 #### `app-search-box`
 
@@ -201,15 +205,16 @@ La validación está en `@shared/utils/password.validator.ts` (`passwordValidato
 
 #### `app-checkbox`
 
-**Propósito**: checkbox.
+**Propósito**: casilla de verificación propia: se ve igual en todas las plataformas (la nativa no se puede estilizar).
+
+**La etiqueta se proyecta** (`<app-checkbox>Tiene clave</app-checkbox>`), así que puede llevar texto o un enlace, y es el nombre accesible de la casilla.
 
 **Inputs**:
 
-- `label`: `string`.
-- `hint`: `string`.
+- `hint`: `string` (ayuda debajo de la etiqueta).
 - `disabled`: `boolean`.
 
-**Model**: `checked` (`model<boolean>()`).
+**Valor**: `ControlValueAccessor` (`formControlName`) y `checked` (`model<boolean>()`, para `[(checked)]` suelto). Marca `touched` al salir.
 
 #### `app-radio-group`
 
