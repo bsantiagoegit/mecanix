@@ -40,7 +40,7 @@
   @if (isOpen() && position(); as pos) {
     <div
       #panel
-      class="fixed z-[60] flex flex-col overflow-hidden rounded-md border border-border bg-surface text-fg shadow-lg"
+      class="fixed z-[60] flex flex-col overflow-hidden rounded-md border border-glass-border bg-surface text-fg shadow-lg"
       [style.top.px]="pos.top"
       [style.bottom.px]="pos.bottom"
       [style.left.px]="pos.left"
@@ -85,7 +85,7 @@
             (mousemove)="onOptionHover(i)"
           >
             <span
-              class="flex h-4 w-4 shrink-0 items-center justify-center text-primary-600"
+              class="flex h-4 w-4 shrink-0 items-center justify-center text-link"
               aria-hidden="true"
             >
               @if (option.value === value()) {
