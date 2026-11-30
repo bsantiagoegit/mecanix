@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Button } from '@shared/components/button/button';
+import { FormActions } from '@shared/components/form-actions/form-actions';
 import { Input } from '@shared/components/input/input';
 import { ecuadorCedulaValidator } from '@shared/utils/ecuador-cedula.validator';
 import { ecuadorMobileValidator } from '@shared/utils/ecuador-phone.validator';
@@ -54,7 +55,7 @@ const EMPTY: CustomerInput = {
  */
 @Component({
   selector: 'app-customer-form',
-  imports: [ReactiveFormsModule, RouterLink, Button, Input],
+  imports: [ReactiveFormsModule, RouterLink, Button, Input, FormActions],
   templateUrl: './customer-form.html',
 })
 export class CustomerForm {

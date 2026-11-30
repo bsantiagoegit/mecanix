@@ -303,6 +303,24 @@ El botón activo se marca visualmente.
 
 ### Feedback
 
+#### `app-form-actions`
+
+**Propósito**: los botones de acción al final de un formulario. Se usan **siempre** en lugar de un `div flex justify-end` armado a mano, para que todos los formularios se comporten igual en el móvil.
+
+**Orden**: en el HTML, los secundarios primero y la acción principal al final (`Cancelar`, `+ Vehículo`, `Registrar`). Se ve así:
+
+- **Pantallas chicas**: apilados, **la acción principal arriba**, a todo el ancho.
+- **Desde `sm`**: en una fila, alineados a la derecha, en el orden del HTML.
+
+**Inputs**: `sticky: boolean` (default `false`). Con `true`, los botones quedan **fijos al pie** de lo que se desplaza, así que no hay que bajar hasta el final del formulario para guardar. Se activa cuando el formulario va dentro del cuerpo de un `app-modal` (`px-6 py-4`; el componente compensa ese relleno).
+
+```html
+<app-form-actions [sticky]="true">
+  <app-button variant="ghost" (clicked)="cancel()">Cancelar</app-button>
+  <app-button type="submit">Guardar</app-button>
+</app-form-actions>
+```
+
 #### `app-modal`
 
 **Propósito**: diálogo modal.
