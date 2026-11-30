@@ -61,7 +61,7 @@ El estado es local a la página (signals): no hay slice de NgRx porque no es est
 
 ## La fila
 
-`VehicleCard` muestra la placa, "marca modelo · año", el VIN si lo tiene, el propietario actual ("Sin propietario actual" si no hay) y, a la derecha, la **clave**: oculta con un ojo para verla (`app-key-display`, compartido) o "Sin clave" con un candado abierto. Todos los roles ven la clave ([D-DS-17](../../../../docs/design/decisions.md)); el ocultarla es por comodidad, no por seguridad. El mecánico ve el nombre del propietario porque la base de datos se lo da por `customers_public`, sin datos de contacto.
+`VehicleCard` muestra la placa, "marca modelo · año", el VIN si lo tiene, el propietario actual ("Sin propietario actual" si no hay) y, **junto a la placa** (es lo primero que se busca al recibir el vehículo), la **clave**: oculta con un ojo para verla (`app-key-display`, compartido) o "Sin clave" con un candado abierto. Todos los roles ven la clave ([D-DS-17](../../../../docs/design/decisions.md)); el ocultarla es por comodidad, no por seguridad. El mecánico ve el nombre del propietario porque la base de datos se lo da por `customers_public`, sin datos de contacto.
 
 ## Registrar y editar (UC-VEH-01 y 04)
 
