@@ -64,6 +64,7 @@ Definir el catálogo de componentes base que viven en `shared/components/`. Cada
 - `disabled`: `boolean`.
 - `autocomplete`: `string`.
 - `revealable`: `boolean` (default: `false`). Solo aplica si `type="password"`. Muestra un botón de ojo para ver/ocultar.
+- `icon`: `AppIconName | null` (default: `null`). Icono decorativo al inicio del campo; el texto deja espacio para él. `app-search-box` lo usa con la lupa (`search`).
 
 **Model**: `value` (`model<string>()`).
 
