@@ -24,7 +24,7 @@ const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 /**
- * Marco de la app autenticada: menú lateral fijo en pantallas grandes y, en pantallas chicas, una
+ * Marco de la app autenticada: menú lateral fijo desde tablet (768 px) y, en el móvil, una
  * barra superior con el botón que abre ese menú como un panel deslizable.
  */
 @Component({
@@ -37,7 +37,7 @@ export class Shell {
   readonly auth = inject(AuthFacade);
   readonly workshop = inject(WorkshopFacade);
 
-  /** El menú está abierto (solo tiene efecto en pantallas chicas). */
+  /** El menú está abierto (solo tiene efecto en el móvil). */
   readonly menuOpen = signal(false);
 
   readonly navItems = computed(() =>
