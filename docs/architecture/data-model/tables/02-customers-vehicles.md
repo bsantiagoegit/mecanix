@@ -128,17 +128,21 @@ Las dos son **`SECURITY INVOKER`**: las policies de RLS siguen aplicando, así q
 - Devuelve el vehículo creado, ya normalizado.
 - Errores: `not_authenticated` e `insufficient_privilege` (`42501`: el que llama no es `owner` ni `advisor` del taller, así que un `mechanic` no crea), `customer_not_found` (`P0002`: el cliente no existe, está eliminado o es de otro taller) y las violaciones de las restricciones de arriba (placa repetida: `23505` sobre `idx_vehicles_plate`).
 
-**`search_vehicles(p_workshop_id, p_query DEFAULT NULL, p_limit DEFAULT 20, p_offset DEFAULT 0)`** (UC-VEH-02)
+**`search_vehicles(p_workshop_id, p_query DEFAULT NULL, p_limit DEFAULT 15, p_offset DEFAULT 0)`** (UC-VEH-02 y 03)
 
 ```sql
-RETURNS TABLE (id uuid, license_plate text, make text, model text, year int, vin text,
-               has_key boolean, key_code text, owner_id uuid, owner_first_name text, owner_last_name text)
+RETURNS TABLE (id uuid, license_plate text, make text, model text, year int, color text,
+               transmission text, vin text, has_key boolean, key_code text, notes text,
+               owner_id uuid, owner_first_name text, owner_last_name text, owner_phone text,
+               total_count bigint)
 ```
 
 - Compara el texto con la placa y con el VIN **sin espacios ni guiones**, sin distinguir mayúsculas y en cualquier parte (`pba 12` encuentra `PBA-1234`). Máximo 50 caracteres; `%` y `_` se tratan como texto. Sin texto devuelve todos.
 - Solo vehículos no eliminados de `p_workshop_id`. Si el usuario no es miembro de ese taller devuelve cero filas; sin sesión lanza `not_authenticated`; `anon` no puede ejecutarla.
 - Trae el **propietario actual** (`vehicle_ownerships.ended_at IS NULL`) uniendo `customers_public`, que es lo único que el `mechanic` puede leer de un cliente: nombre y apellido, sin contacto. Un vehículo sin propietario actual sale con los tres campos `owner_*` en `NULL`.
 - Todos los roles reciben `key_code` ([D-DS-17](../../../design/decisions.md)).
+- Devuelve todo lo que muestra la tabla de vehículos (color, transmisión, notas) y el **total** de coincidencias en `total_count` (`count(*) OVER ()`, calculado antes de `LIMIT` y `OFFSET`: es el total de la búsqueda, no el de la página). Si el `OFFSET` pasa del final no vuelve ninguna fila y no hay total que leer: quien llama lo trata como página vacía.
+- `owner_phone` sale de `customers`, que solo leen `owner` y `advisor` (RLS): para el `mechanic` esa unión no encuentra la fila y el celular sale en `NULL`, sin una regla de roles en la función.
 - Orden estable por placa e `id`; `p_limit` entre 1 y 100 y `p_offset` a 0 como mínimo.
 - Es `SECURITY INVOKER` (a diferencia de `search_customers`) porque no necesita aplicar una regla de roles propia: RLS ya decide qué ve cada uno.
 

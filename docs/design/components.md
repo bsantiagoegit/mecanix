@@ -323,6 +323,47 @@ El botón activo se marca visualmente.
 </app-form-actions>
 ```
 
+#### `app-table`
+
+**Propósito**: tabla de datos con el estilo de la app. Se usa **siempre** en lugar de armar una `<table>` a mano.
+
+- Se le proyectan `<thead>` y `<tbody>` normales; `caption` (obligatorio) es el nombre accesible de la tabla (no se ve).
+- Da el contenedor con **scroll horizontal**: en pantallas chicas la tabla se desplaza dentro de su tarjeta en lugar de apretarse o ensanchar la página. El contenedor es `relative` para que un `sr-only` dentro de la tabla (p. ej. el encabezado de una columna de acciones) no cree scroll en la página.
+- Estiliza encabezados (`th`: pequeños y apagados), celdas, bordes entre filas y el realce al pasar el cursor.
+
+```html
+<app-card padding="none">
+  <app-table caption="Vehículos del taller">
+    <thead>
+      <tr>
+        <th scope="col">Placa</th>
+        …
+      </tr>
+    </thead>
+    <tbody>
+      @for (…) {
+      <tr>
+        <td>…</td>
+      </tr>
+      }
+    </tbody>
+  </app-table>
+  <app-pagination [page]="page()" [total]="total()" (pageChange)="goToPage($event)" />
+</app-card>
+```
+
+#### `app-pagination`
+
+**Propósito**: paginación de una tabla. Muestra "Mostrando 16–30 de 42", «Anterior», «Siguiente» y los números de página (la primera, la última y las vecinas de la actual, con «…» donde falten).
+
+**Estándar**: **toda tabla de la app muestra 15 registros por página** (`TABLE_PAGE_SIZE` en `pagination.ts`), y **cada página se pide al servidor** con ese mismo tamaño (no se carga todo para cortar en el cliente). Las tablas no eligen su propio tamaño.
+
+**Inputs**: `page` (desde 1) y `total` (obligatorios), `pageSize` (default 15), `label` (nombre de la navegación), `disabled` (hay una página cargándose: los botones no responden) y `bordered` (default `true`; con `false` va sin borde ni relleno, para el pie de un modal). **Output**: `pageChange(page)`.
+
+**Comportamiento**: no muestra nada con `total = 0`; con una sola página muestra solo la cuenta. La página actual lleva `aria-current="page"`. Quien la usa carga la página que pide; al cambiar una búsqueda, vuelve a la 1.
+
+**En un modal**: va en el pie fijo (`slot actions`), a la vista aunque la tabla se desplace. Tiene que ser un `@if` de primer nivel dentro de `app-modal` para que Angular lo proyecte.
+
 #### `app-modal`
 
 **Propósito**: diálogo modal.
@@ -339,7 +380,7 @@ El botón activo se marca visualmente.
 **Inputs**:
 
 - `title`: `string`.
-- `size`: `'sm' | 'md' | 'lg'` (default: `'md'`).
+- `size`: `'sm' | 'md' | 'lg' | 'xl'` (default: `'md'`; `xl` es para tablas anchas, como el historial de órdenes).
 - `closable`: `boolean` (default: `true`).
 
 **Model**: `isOpen` (`model<boolean>()`).
