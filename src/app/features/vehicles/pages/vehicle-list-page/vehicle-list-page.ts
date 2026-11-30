@@ -1,27 +1,45 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthFacade } from '@core/auth';
 import { WorkshopFacade } from '@core/workshops';
 import { Button } from '@shared/components/button/button';
 import { Card } from '@shared/components/card/card';
+import { Icon } from '@shared/components/icon/icon';
+import { KeyDisplay } from '@shared/components/key-display/key-display';
+import { Pagination } from '@shared/components/pagination/pagination';
 import { SearchBox } from '@shared/components/search-box/search-box';
 import { Skeleton } from '@shared/components/skeleton/skeleton';
-import { VehicleCard } from '../../components/vehicle-card/vehicle-card';
+import { Table } from '@shared/components/table/table';
 import { VehicleDialog } from '../../components/vehicle-dialog/vehicle-dialog';
-import { VehicleSummary } from '../../models/vehicle.model';
+import { VehicleOrdersDialog } from '../../components/vehicle-orders-dialog/vehicle-orders-dialog';
+import { TRANSMISSION_OPTIONS, VehicleSummary } from '../../models/vehicle.model';
 import { VehicleDialogState } from '../../services/vehicle-dialog.state';
 import { VehicleFormState } from '../../services/vehicle-form.state';
+import { VehicleOrdersState } from '../../services/vehicle-orders.state';
 import { VehiclesService } from '../../services/vehicles.service';
 
 /**
- * UC-VEH-02: lista de vehículos del taller con búsqueda por placa o VIN y paginación. La ven los
- * tres roles. También registra (UC-VEH-01) y edita (UC-VEH-04) vehículos en el mismo modal, sin
- * salir de la lista, y solo para `owner` y `advisor`.
+ * UC-VEH-02, 03 y 05: los vehículos del taller en una **tabla** con todo su detalle (datos, clave,
+ * propietario y notas), con búsqueda por placa o VIN y paginación de 15 en 15. La ven los tres
+ * roles. Cada fila abre el historial de órdenes del vehículo (UC-VEH-05) en un modal, y `owner` y
+ * `advisor` además registran (UC-VEH-01) y editan (UC-VEH-04) en otro modal, sin salir de la lista.
  */
 @Component({
   selector: 'app-vehicle-list-page',
-  imports: [Button, Card, SearchBox, Skeleton, VehicleCard, VehicleDialog],
-  providers: [VehicleFormState, VehicleDialogState],
+  imports: [
+    Button,
+    Card,
+    Icon,
+    KeyDisplay,
+    Pagination,
+    RouterLink,
+    SearchBox,
+    Skeleton,
+    Table,
+    VehicleDialog,
+    VehicleOrdersDialog,
+  ],
+  providers: [VehicleFormState, VehicleDialogState, VehicleOrdersState],
   templateUrl: './vehicle-list-page.html',
 })
 export class VehicleListPage {
@@ -31,6 +49,7 @@ export class VehicleListPage {
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthFacade);
   readonly dialog = inject(VehicleDialogState);
+  readonly orders = inject(VehicleOrdersState);
   readonly form = this.dialog.form;
 
   /** Filas del esqueleto mientras carga. */
@@ -38,31 +57,36 @@ export class VehicleListPage {
 
   /** Búsqueda guardada en la URL (`?q=`). Con `withComponentInputBinding`, sin ella llega `undefined`. */
   readonly q = input<string | undefined>('');
+  /** Página guardada en la URL (`?page=`), para volver a la misma. */
+  readonly pageParam = input<string | undefined>(undefined, { alias: 'page' });
 
   /**
-   * Cliente con el que abrir el modal de registrar (`?nuevo=<id>`), p. ej. desde "Registrar
-   * vehículo" en el detalle de un cliente. Se quita de la URL al abrir.
+   * Cliente con el que abrir el modal de registrar (`?nuevo=<id>`), p. ej. desde "+ Vehículo" en
+   * el detalle de un cliente. Se quita de la URL al abrir.
    */
   readonly nuevo = input<string | undefined>(undefined);
 
-  /** Registrar y editar vehículos es de `owner` y `advisor`; el mecánico no ve los botones. */
+  /** Registrar y editar vehículos es de `owner` y `advisor`; el mecánico no ve esos botones. */
   readonly canManage = computed(() => this.auth.hasRole('owner', 'advisor'));
 
   /** Texto buscado (ya sin espacios sobrantes). Vacío lista todos. */
   readonly query = signal('');
+  /** Página actual, desde 1. */
+  readonly page = signal(1);
+  readonly total = signal(0);
   readonly items = signal<VehicleSummary[]>([]);
-  readonly hasMore = signal(false);
+  /** Primera carga o carga nueva (búsqueda, reintento): se muestra el esqueleto. */
   readonly isLoading = signal(true);
-  readonly isLoadingMore = signal(false);
+  /** Cambio de página: la tabla se queda a la vista, atenuada, hasta que llegue la nueva. */
+  readonly isPaging = signal(false);
   readonly loadError = signal<string | null>(null);
-  readonly moreError = signal<string | null>(null);
 
-  /** Se descartan las respuestas de una búsqueda que ya quedó atrás (llegan desordenadas). */
+  /** Se descartan las respuestas de una búsqueda o página que ya quedó atrás (llegan desordenadas). */
   private requestId = 0;
   private loadedWorkshopId: string | null = null;
 
   constructor() {
-    this.dialog.onSaved = () => this.retry();
+    this.dialog.onSaved = () => this.reloadCurrent();
     effect(() => {
       const ownerId = this.nuevo();
       if (ownerId && this.workshops.activeId() && this.canManage()) {
@@ -72,11 +96,13 @@ export class VehicleListPage {
     effect(() => {
       const id = this.workshops.activeId();
       const initialQuery = (this.q() ?? '').trim();
+      const initialPage = Math.max(1, Math.floor(Number(this.pageParam())) || 1);
       if (id && id !== this.loadedWorkshopId) {
         this.loadedWorkshopId = id;
         untracked(() => {
           this.query.set(initialQuery);
-          void this.load(id, initialQuery);
+          this.page.set(initialPage);
+          void this.load(id, false);
         });
       }
     });
@@ -84,12 +110,7 @@ export class VehicleListPage {
 
   /** Abre el modal de registrar con el cliente ya elegido; si ya no existe, queda para elegir. */
   private async openCreateFor(ownerId: string): Promise<void> {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { nuevo: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    this.updateUrl({ nuevo: null });
     const owner = await this.vehicles.getOwnerById(ownerId).catch(() => null);
     this.dialog.openCreate(owner);
   }
@@ -102,64 +123,76 @@ export class VehicleListPage {
   onSearch(text: string): void {
     if (text === this.query()) return;
     this.query.set(text);
-    // La búsqueda queda en la URL (sin añadir al historial) para poder volver a ella.
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { q: text || null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    this.page.set(1);
+    // La búsqueda y la página quedan en la URL (sin añadir al historial) para poder volver a ellas.
+    this.updateUrl({ q: text || null, page: null });
     const workshopId = this.workshops.activeId();
-    if (workshopId) void this.load(workshopId, text);
+    if (workshopId) void this.load(workshopId, false);
   }
 
-  async loadMore(): Promise<void> {
+  goToPage(page: number): void {
+    if (page === this.page()) return;
+    this.page.set(page);
+    this.updateUrl({ page: page > 1 ? page : null });
     const workshopId = this.workshops.activeId();
-    if (!workshopId || this.isLoadingMore() || !this.hasMore()) return;
+    if (workshopId) void this.load(workshopId, true);
+  }
 
-    const request = this.requestId;
-    this.isLoadingMore.set(true);
-    this.moreError.set(null);
-    try {
-      const page = await this.vehicles.search(workshopId, this.query(), this.items().length);
-      if (request !== this.requestId) return;
-      this.items.update((current) => [...current, ...page.items]);
-      this.hasMore.set(page.hasMore);
-    } catch {
-      if (request === this.requestId) {
-        this.moreError.set('No se pudieron cargar más vehículos. Inténtalo de nuevo.');
-      }
-    } finally {
-      if (request === this.requestId) this.isLoadingMore.set(false);
-    }
+  /** Vuelve a pedir lo que se ve (p. ej. tras guardar), sin esconder la tabla. */
+  reloadCurrent(): void {
+    const workshopId = this.workshops.activeId();
+    if (workshopId) void this.load(workshopId, true);
   }
 
   retry(): void {
     const workshopId = this.workshops.activeId();
-    if (workshopId) void this.load(workshopId, this.query());
+    if (workshopId) void this.load(workshopId, false);
   }
 
-  private async load(workshopId: string, query: string): Promise<void> {
+  transmissionLabel(value: VehicleSummary['transmission']): string {
+    return TRANSMISSION_OPTIONS.find((option) => option.value === value)?.label ?? '—';
+  }
+
+  private updateUrl(queryParams: Record<string, string | number | null>): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Pide la página actual. `keepTable`: cambio de página o recarga, sin esconder la tabla. */
+  private async load(workshopId: string, keepTable: boolean): Promise<void> {
     const request = ++this.requestId;
-    this.isLoading.set(true);
-    this.isLoadingMore.set(false);
+    if (keepTable) this.isPaging.set(true);
+    else this.isLoading.set(true);
     this.loadError.set(null);
-    this.moreError.set(null);
     try {
-      const page = await this.vehicles.search(workshopId, query);
+      const result = await this.vehicles.search(workshopId, this.query(), this.page());
       if (request !== this.requestId) return;
-      this.items.set(page.items);
-      this.hasMore.set(page.hasMore);
+      // Una página que ya no existe (se borraron registros) vuelve a la primera.
+      if (result.items.length === 0 && this.page() > 1) {
+        this.page.set(1);
+        this.updateUrl({ page: null });
+        void this.load(workshopId, keepTable);
+        return;
+      }
+      this.items.set(result.items);
+      this.total.set(result.total);
     } catch {
       if (request !== this.requestId) return;
       // Un fallo no se muestra como "no hay vehículos": se avisa y se ofrece reintentar.
       this.items.set([]);
-      this.hasMore.set(false);
+      this.total.set(0);
       this.loadError.set(
         'No se pudieron cargar los vehículos. Revisa tu conexión e inténtalo de nuevo.',
       );
     } finally {
-      if (request === this.requestId) this.isLoading.set(false);
+      if (request === this.requestId) {
+        this.isLoading.set(false);
+        this.isPaging.set(false);
+      }
     }
   }
 }

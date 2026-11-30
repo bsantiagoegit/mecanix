@@ -13,10 +13,13 @@ const vehicle = (n: number, over: Partial<VehicleSummary> = {}): VehicleSummary 
   make: 'Chevrolet',
   model: `Modelo${n}`,
   year: 2018,
+  color: 'Rojo',
+  transmission: 'manual',
   vin: null,
   hasKey: true,
   keyCode: '4821',
-  owner: { id: `c${n}`, firstName: `Nombre${n}`, lastName: `Apellido${n}` },
+  notes: null,
+  owner: { id: `c${n}`, firstName: `Nombre${n}`, lastName: `Apellido${n}`, phone: `099000000${n}` },
   ...over,
 });
 
@@ -50,9 +53,10 @@ const input = {
   notes: '',
 };
 
-const page = (n: number, hasMore = false): VehiclePage => ({
+/** Una página con `n` vehículos; `total` es cuántos coinciden en todo (por defecto, los mismos). */
+const page = (n: number, total = n): VehiclePage => ({
   items: Array.from({ length: n }, (_, i) => vehicle(i + 1)),
-  hasMore,
+  total,
 });
 
 /** Promesa que se resuelve a mano, para controlar el orden de las respuestas. */
@@ -72,11 +76,13 @@ function setup(
     active?: boolean;
     q?: string;
     nuevo?: string;
+    page?: string;
     create?: ReturnType<typeof vi.fn>;
     update?: ReturnType<typeof vi.fn>;
     getById?: ReturnType<typeof vi.fn>;
     getOwnerById?: ReturnType<typeof vi.fn>;
     searchOwners?: ReturnType<typeof vi.fn>;
+    listOrders?: ReturnType<typeof vi.fn>;
   } = {},
 ) {
   const search = options.search ?? vi.fn().mockResolvedValue(page(2));
@@ -85,6 +91,7 @@ function setup(
   const getById = options.getById ?? vi.fn().mockResolvedValue(full);
   const getOwnerById = options.getOwnerById ?? vi.fn().mockResolvedValue(owner);
   const searchOwners = options.searchOwners ?? vi.fn().mockResolvedValue([owner]);
+  const listOrders = options.listOrders ?? vi.fn().mockResolvedValue({ items: [], total: 0 });
   TestBed.configureTestingModule({
     imports: [VehicleListPage],
     providers: [
@@ -103,7 +110,7 @@ function setup(
       }),
       {
         provide: VehiclesService,
-        useValue: { search, create, update, getById, getOwnerById, searchOwners },
+        useValue: { search, create, update, getById, getOwnerById, searchOwners, listOrders },
       },
     ],
   });
@@ -111,6 +118,7 @@ function setup(
   const fixture = TestBed.createComponent(VehicleListPage);
   if (options.q !== undefined) fixture.componentRef.setInput('q', options.q);
   if (options.nuevo !== undefined) fixture.componentRef.setInput('nuevo', options.nuevo);
+  if (options.page !== undefined) fixture.componentRef.setInput('page', options.page);
   const flush = async () => {
     await fixture.whenStable();
     fixture.detectChanges();
@@ -124,6 +132,7 @@ function setup(
     getById,
     getOwnerById,
     searchOwners,
+    listOrders,
     navigate,
     flush,
     component: fixture.componentInstance,
@@ -136,7 +145,7 @@ describe('VehicleListPage', () => {
     const { search, flush, element } = setup();
     await flush();
 
-    expect(search).toHaveBeenCalledWith('w1', '');
+    expect(search).toHaveBeenCalledWith('w1', '', 1);
     expect(element.textContent).toContain('PBA-0001');
     expect(element.textContent).toContain('PBA-0002');
     expect(element.textContent).toContain('Nombre1 Apellido1');
@@ -174,14 +183,14 @@ describe('VehicleListPage', () => {
       const search = vi
         .fn()
         .mockResolvedValueOnce(page(2))
-        .mockResolvedValueOnce({ items: [vehicle(7)], hasMore: false });
+        .mockResolvedValueOnce({ items: [vehicle(7)], total: 1 });
       const { component, flush, element } = setup({ search });
       await flush();
 
       component.onSearch('pba7');
       await flush();
 
-      expect(search).toHaveBeenLastCalledWith('w1', 'pba7');
+      expect(search).toHaveBeenLastCalledWith('w1', 'pba7', 1);
       expect(element.textContent).toContain('PBA-0007');
       expect(element.textContent).not.toContain('PBA-0001');
     });
@@ -201,7 +210,7 @@ describe('VehicleListPage', () => {
       const search = vi
         .fn()
         .mockResolvedValueOnce(page(2))
-        .mockResolvedValueOnce({ items: [], hasMore: false });
+        .mockResolvedValueOnce({ items: [], total: 0 });
       const { component, flush, element } = setup({ search });
       await flush();
 
@@ -213,7 +222,7 @@ describe('VehicleListPage', () => {
 
     it('explains when the workshop has no vehicles yet', async () => {
       const { flush, element } = setup({
-        search: vi.fn().mockResolvedValue({ items: [], hasMore: false }),
+        search: vi.fn().mockResolvedValue({ items: [], total: 0 }),
       });
       await flush();
       expect(element.textContent).toContain('Aún no hay vehículos en tu taller');
@@ -232,13 +241,13 @@ describe('VehicleListPage', () => {
 
       component.onSearch('a');
       component.onSearch('ab');
-      fast.resolve({ items: [vehicle(2)], hasMore: false });
+      fast.resolve({ items: [vehicle(2)], total: 1 });
       await flush();
-      slow.resolve({ items: [vehicle(9)], hasMore: true });
+      slow.resolve({ items: [vehicle(9)], total: 30 });
       await flush();
 
       expect(component.items().map((v) => v.id)).toEqual(['v2']);
-      expect(component.hasMore()).toBe(false);
+      expect(component.total()).toBe(1);
       expect(component.isLoading()).toBe(false);
     });
   });
@@ -248,14 +257,14 @@ describe('VehicleListPage', () => {
       const { fixture, search, flush, component } = setup();
       fixture.componentRef.setInput('q', undefined);
       await flush();
-      expect(search).toHaveBeenCalledWith('w1', '');
+      expect(search).toHaveBeenCalledWith('w1', '', 1);
       expect(component.query()).toBe('');
     });
 
     it('starts from the search kept in the URL', async () => {
       const { search, flush, element, component } = setup({ q: '  pba ' });
       await flush();
-      expect(search).toHaveBeenCalledWith('w1', 'pba');
+      expect(search).toHaveBeenCalledWith('w1', 'pba', 1);
       expect(component.query()).toBe('pba');
       expect(element.querySelector('input')?.value).toBe('pba');
     });
@@ -268,7 +277,7 @@ describe('VehicleListPage', () => {
       expect(navigate).toHaveBeenCalledWith(
         [],
         expect.objectContaining({
-          queryParams: { q: 'pba' },
+          queryParams: { q: 'pba', page: null },
           queryParamsHandling: 'merge',
           replaceUrl: true,
         }),
@@ -276,87 +285,227 @@ describe('VehicleListPage', () => {
       component.onSearch('');
       expect(navigate).toHaveBeenLastCalledWith(
         [],
-        expect.objectContaining({ queryParams: { q: null } }),
+        expect.objectContaining({ queryParams: { q: null, page: null } }),
       );
     });
   });
 
-  describe('pagination', () => {
-    it('shows "Cargar más" only when there are more pages', async () => {
-      const { flush, element } = setup({ search: vi.fn().mockResolvedValue(page(2, true)) });
-      await flush();
-      expect(element.textContent).toContain('Cargar más');
-    });
-
-    it('hides "Cargar más" on the last page', async () => {
+  describe('the table', () => {
+    it('has a column for each piece of the detail', async () => {
       const { flush, element } = setup();
       await flush();
-      expect(element.textContent).not.toContain('Cargar más');
+      const headers = [...element.querySelectorAll('thead th')].map((th) => th.textContent?.trim());
+      expect(headers).toEqual([
+        'Placa',
+        'Vehículo',
+        'Año',
+        'Color',
+        'Transmisión',
+        'VIN',
+        'Clave',
+        'Propietario',
+        'Notas',
+        'Acciones',
+      ]);
     });
 
-    it('appends the next page asking from the current offset', async () => {
+    it('shows every field of a vehicle in its row', async () => {
+      const search = vi.fn().mockResolvedValue({
+        items: [
+          vehicle(1, {
+            color: 'Azul',
+            transmission: 'automatic',
+            vin: '1HGBH41JXMN109186',
+            notes: 'Rayón en la puerta',
+          }),
+        ],
+        total: 1,
+      });
+      const { flush, element } = setup({ search });
+      await flush();
+      const text = element.querySelector('tbody tr')!.textContent!.replace(/\s+/g, ' ');
+      expect(text).toContain('PBA-0001');
+      expect(text).toContain('Chevrolet Modelo1');
+      expect(text).toContain('2018');
+      expect(text).toContain('Azul');
+      expect(text).toContain('Automática');
+      expect(text).toContain('1HGBH41JXMN109186');
+      expect(text).toContain('Nombre1 Apellido1');
+      expect(text).toContain('0990000001');
+      expect(text).toContain('Rayón en la puerta');
+    });
+
+    it('shows a dash for what a vehicle does not have, and says there is no owner or key', async () => {
+      const search = vi.fn().mockResolvedValue({
+        items: [
+          vehicle(1, {
+            color: null,
+            transmission: null,
+            vin: null,
+            notes: null,
+            hasKey: false,
+            keyCode: null,
+            owner: null,
+          }),
+        ],
+        total: 1,
+      });
+      const { flush, element } = setup({ search });
+      await flush();
+      const row = element.querySelector('tbody tr')!;
+      expect(
+        [...row.querySelectorAll('td')].map((td) => td.textContent?.trim()).slice(2, 5),
+      ).toEqual(['—', '—', '—']);
+      expect(row.textContent).toContain('Sin clave');
+      expect(row.textContent).toContain('Sin propietario actual');
+    });
+
+    it('links the owner to their customer page, and leaves the phone out when there is none', async () => {
+      const search = vi.fn().mockResolvedValue({
+        items: [
+          vehicle(1, { owner: { id: 'c1', firstName: 'Ana', lastName: 'Paz', phone: null } }),
+        ],
+        total: 1,
+      });
+      const { flush, element } = setup({ search });
+      await flush();
+      const link = element.querySelector('tbody a')!;
+      expect(link.getAttribute('href')).toBe('/customers/c1');
+      expect(element.querySelector('tbody tr')!.textContent).not.toContain('099');
+    });
+
+    it('has a real table with a name for screen readers', async () => {
+      const { flush, element } = setup();
+      await flush();
+      expect(element.querySelector('table caption')?.textContent).toContain('Vehículos del taller');
+      expect(element.querySelectorAll('tbody tr')).toHaveLength(2);
+    });
+  });
+
+  describe('pagination', () => {
+    it('shows which records it shows out of how many', async () => {
+      const { flush, element } = setup({ search: vi.fn().mockResolvedValue(page(15, 42)) });
+      await flush();
+      expect(element.textContent).toContain('Mostrando 1–15 de 42');
+    });
+
+    it('has no page buttons when everything fits in one page', async () => {
+      const { flush, element } = setup();
+      await flush();
+      expect(element.querySelector('nav button')).toBeNull();
+    });
+
+    it('asks the server for the page that was clicked, and shows it', async () => {
       const search = vi
         .fn()
-        .mockResolvedValueOnce({ items: [vehicle(1), vehicle(2)], hasMore: true })
-        .mockResolvedValueOnce({ items: [vehicle(3)], hasMore: false });
-      const { component, flush, element } = setup({ search });
+        .mockResolvedValueOnce(page(15, 40))
+        .mockResolvedValueOnce({ items: [vehicle(20)], total: 40 });
+      const { flush, element, component } = setup({ search });
       await flush();
 
-      await component.loadMore();
+      element.querySelector<HTMLButtonElement>('nav button[aria-label="Página 2"]')!.click();
       await flush();
 
       expect(search).toHaveBeenLastCalledWith('w1', '', 2);
-      expect(component.items().map((v) => v.id)).toEqual(['v1', 'v2', 'v3']);
-      expect(element.textContent).not.toContain('Cargar más');
+      expect(component.page()).toBe(2);
+      expect(element.textContent).toContain('PBA-00020');
+      expect(element.textContent).toContain('Mostrando 16–30 de 40');
     });
 
-    it('keeps the loaded vehicles and offers a retry when loading more fails', async () => {
-      const search = vi
-        .fn()
-        .mockResolvedValueOnce(page(2, true))
-        .mockRejectedValueOnce(new Error('x'));
-      const { component, flush, element } = setup({ search });
-      await flush();
-
-      await component.loadMore();
-      await flush();
-
-      expect(component.items()).toHaveLength(2);
-      expect(component.moreError()).toContain('No se pudieron cargar más');
-      expect(element.textContent).toContain('Cargar más');
-    });
-
-    it('does not load twice at once', async () => {
+    it('keeps the table in view, dimmed, while the next page loads', async () => {
       const next = deferred<VehiclePage>();
-      const search = vi.fn().mockResolvedValueOnce(page(2, true)).mockReturnValueOnce(next.promise);
-      const { component, flush } = setup({ search });
+      const search = vi.fn().mockResolvedValueOnce(page(15, 40)).mockReturnValueOnce(next.promise);
+      const { flush, element, component } = setup({ search });
       await flush();
 
-      void component.loadMore();
-      void component.loadMore();
-      expect(search).toHaveBeenCalledTimes(2);
-
-      next.resolve(page(1));
+      component.goToPage(2);
       await flush();
+
+      expect(component.isPaging()).toBe(true);
+      expect(component.isLoading()).toBe(false);
+      expect(element.querySelector('table')).not.toBeNull();
+      expect(
+        element.querySelector('nav button[aria-label="Página 2"]')?.hasAttribute('disabled'),
+      ).toBe(true);
+      next.resolve(page(1, 40));
+      await flush();
+      expect(component.isPaging()).toBe(false);
     });
 
-    it('drops a "load more" answer that arrives after a new search', async () => {
-      const more = deferred<VehiclePage>();
+    it('writes the page in the URL, and starts from it', async () => {
+      const { flush, component, navigate } = setup({
+        page: '3',
+        search: vi.fn().mockResolvedValue(page(15, 60)),
+      });
+      await flush();
+      expect(component.page()).toBe(3);
+      navigate.mockClear();
+
+      component.goToPage(2);
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { page: 2 }, replaceUrl: true }),
+      );
+      component.goToPage(1);
+      expect(navigate).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { page: null } }),
+      );
+    });
+
+    it.each(['0', '-4', 'abc', ''])(
+      'starts from the first page when ?page=%s is not valid',
+      async (value) => {
+        const { flush, search, component } = setup({ page: value });
+        await flush();
+        expect(component.page()).toBe(1);
+        expect(search).toHaveBeenCalledWith('w1', '', 1);
+      },
+    );
+
+    it('goes back to the first page when a search changes the results', async () => {
+      const search = vi.fn().mockResolvedValue(page(15, 60));
+      const { flush, component } = setup({ page: '3', search });
+      await flush();
+
+      component.onSearch('pba');
+      await flush();
+
+      expect(component.page()).toBe(1);
+      expect(search).toHaveBeenLastCalledWith('w1', 'pba', 1);
+    });
+
+    it('goes back to the first page when the one it was on no longer exists', async () => {
       const search = vi
         .fn()
-        .mockResolvedValueOnce(page(2, true))
-        .mockReturnValueOnce(more.promise)
-        .mockResolvedValueOnce({ items: [vehicle(8)], hasMore: false });
-      const { component, flush } = setup({ search });
+        .mockResolvedValueOnce({ items: [], total: 0 })
+        .mockResolvedValue(page(2));
+      const { flush, component } = setup({ page: '4', search });
       await flush();
 
-      void component.loadMore();
-      component.onSearch('x');
-      await flush();
-      more.resolve(page(3));
+      expect(search).toHaveBeenNthCalledWith(1, 'w1', '', 4);
+      expect(search).toHaveBeenNthCalledWith(2, 'w1', '', 1);
+      expect(component.page()).toBe(1);
+      expect(component.items()).toHaveLength(2);
+    });
+
+    it('drops the answer of a page it already left', async () => {
+      const slow = deferred<VehiclePage>();
+      const search = vi
+        .fn()
+        .mockResolvedValueOnce(page(15, 60))
+        .mockReturnValueOnce(slow.promise)
+        .mockResolvedValueOnce({ items: [vehicle(33)], total: 60 });
+      const { flush, component } = setup({ search });
       await flush();
 
-      expect(component.items().map((v) => v.id)).toEqual(['v8']);
+      component.goToPage(2);
+      component.goToPage(3);
+      await flush();
+      slow.resolve({ items: [vehicle(22)], total: 60 });
+      await flush();
+
+      expect(component.items().map((v) => v.id)).toEqual(['v33']);
     });
   });
 
@@ -386,7 +535,7 @@ describe('VehicleListPage', () => {
       await flush();
       expect(labels(element)).toContain('Nuevo vehículo');
       expect(labels(element).filter((l) => l === 'Editar')).toHaveLength(2);
-      expect(element.querySelector('dialog')).not.toBeNull();
+      expect(element.querySelector('app-vehicle-dialog')).not.toBeNull();
       expect(element.textContent).toContain('PBA-0001');
     });
 
@@ -396,7 +545,9 @@ describe('VehicleListPage', () => {
       expect(element.textContent).toContain('PBA-0001');
       expect(labels(element)).not.toContain('Nuevo vehículo');
       expect(labels(element)).not.toContain('Editar');
-      expect(element.querySelector('dialog')).toBeNull();
+      expect(element.querySelector('app-vehicle-dialog')).toBeNull();
+      // El historial de órdenes sí es para todos los roles.
+      expect(labels(element).filter((l) => l === 'Historial')).toHaveLength(2);
     });
 
     it('names each Editar button after its vehicle', async () => {
@@ -417,7 +568,7 @@ describe('VehicleListPage', () => {
         .click();
       await flush();
 
-      const dialog = element.querySelector('dialog')!;
+      const dialog = element.querySelector<HTMLDialogElement>('app-vehicle-dialog dialog')!;
       expect(dialog.open).toBe(true);
       expect(dialog.textContent).toContain('Nuevo vehículo');
       expect(dialog.textContent).toContain('Cliente dueño');
@@ -434,7 +585,7 @@ describe('VehicleListPage', () => {
       await flush();
 
       expect(getById).toHaveBeenCalledWith('v1');
-      const dialog = element.querySelector('dialog')!;
+      const dialog = element.querySelector<HTMLDialogElement>('app-vehicle-dialog dialog')!;
       expect(dialog.textContent).toContain('Editar vehículo');
       expect(dialog.textContent).toContain('Nombre1 Apellido1');
       expect(dialog.querySelector('app-owner-picker')).toBeNull();
@@ -475,8 +626,58 @@ describe('VehicleListPage', () => {
       component.showByPlate('PBA-0001');
       await flush();
 
-      expect(search).toHaveBeenLastCalledWith('w1', 'PBA-0001');
+      expect(search).toHaveBeenLastCalledWith('w1', 'PBA-0001', 1);
       expect(component.query()).toBe('PBA-0001');
+    });
+  });
+
+  describe('the order history modal', () => {
+    const historyButton = (el: HTMLElement, plate = 'PBA-0001') =>
+      el.querySelector<HTMLButtonElement>(
+        `button[aria-label="Historial de órdenes del vehículo ${plate}"]`,
+      )!;
+    const modal = (el: HTMLElement) =>
+      el.querySelector<HTMLDialogElement>('app-vehicle-orders-dialog dialog')!;
+    const orderRow = {
+      id: 'o1',
+      number: 'OT-2025-0001',
+      status: 'inspecting',
+      reportedProblem: 'Ruido al frenar',
+      createdAt: '2025-03-01T15:00:00Z',
+    };
+
+    it.each(['owner', 'advisor', 'mechanic'] as const)('is available to the %s', async (role) => {
+      const { flush, element } = setup({ role });
+      await flush();
+      expect(historyButton(element)).not.toBeNull();
+    });
+
+    it('opens with the orders of that vehicle, titled with its plate', async () => {
+      const listOrders = vi.fn().mockResolvedValue({ items: [orderRow], total: 1 });
+      const { flush, element } = setup({ listOrders });
+      await flush();
+
+      historyButton(element).click();
+      await flush();
+
+      expect(listOrders).toHaveBeenCalledWith('v1', 1);
+      expect(modal(element).open).toBe(true);
+      expect(modal(element).textContent).toContain('Historial de órdenes · PBA-0001');
+      expect(modal(element).textContent).toContain('OT-2025-0001');
+      expect(modal(element).textContent).toContain('En inspección');
+    });
+
+    it('closes without leaving the page or changing the list', async () => {
+      const { flush, element, component, search } = setup();
+      await flush();
+      historyButton(element).click();
+      await flush();
+
+      component.orders.close();
+      await flush();
+
+      expect(modal(element).open).toBe(false);
+      expect(search).toHaveBeenCalledTimes(1);
     });
   });
 

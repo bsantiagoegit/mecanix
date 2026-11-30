@@ -1,4 +1,4 @@
-<div class="max-w-3xl mx-auto flex flex-col gap-6">
+<div class="mx-auto flex flex-col gap-6">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
       <h1 class="text-2xl font-bold text-fg">Vehículos</h1>
@@ -18,17 +18,10 @@
 
   <app-card padding="none">
     @if (isLoading()) {
-      <div role="status" aria-busy="true" class="divide-y divide-border">
+      <div role="status" aria-busy="true" class="flex flex-col gap-4 p-4">
         <span class="sr-only">Cargando vehículos</span>
         @for (row of skeletonRows; track row) {
-          <div class="p-4 flex items-center justify-between gap-3" aria-hidden="true">
-            <div class="min-w-0 flex-1 flex flex-col gap-2">
-              <app-skeleton width="25%" />
-              <app-skeleton width="40%" height="0.75rem" />
-              <app-skeleton width="30%" height="0.75rem" />
-            </div>
-            <app-skeleton width="5rem" height="1rem" />
-          </div>
+          <div aria-hidden="true"><app-skeleton width="100%" /></div>
         }
       </div>
     } @else if (loadError(); as message) {
@@ -36,50 +29,123 @@
         <p class="text-sm text-danger-700">{{ message }}</p>
         <app-button variant="secondary" size="sm" (clicked)="retry()">Reintentar</app-button>
       </div>
-    } @else {
-      <ul class="divide-y divide-border" aria-label="Vehículos" aria-live="polite">
-        @for (vehicle of items(); track vehicle.id) {
-          <li class="p-4 flex items-center justify-between gap-3">
-            <app-vehicle-card [vehicle]="vehicle" class="contents" />
-            @if (canManage()) {
-              <app-button
-                variant="ghost"
-                size="sm"
-                [ariaLabel]="'Editar el vehículo ' + vehicle.licensePlate"
-                (clicked)="dialog.openEdit(vehicle.id, vehicle.owner)"
-              >
-                Editar
-              </app-button>
-            }
-          </li>
-        } @empty {
-          <li class="p-6 text-sm text-fg-muted">
-            @if (query()) {
-              No se encontraron vehículos para «{{ query() }}».
-            } @else {
-              Aún no hay vehículos en tu taller.
-            }
-          </li>
+    } @else if (items().length === 0) {
+      <p class="p-6 text-sm text-fg-muted">
+        @if (query()) {
+          No se encontraron vehículos para «{{ query() }}».
+        } @else {
+          Aún no hay vehículos en tu taller.
         }
-      </ul>
+      </p>
+    } @else {
+      <div [class.opacity-60]="isPaging()" [attr.aria-busy]="isPaging()">
+        <app-table caption="Vehículos del taller">
+          <thead>
+            <tr>
+              <th scope="col">Placa</th>
+              <th scope="col">Vehículo</th>
+              <th scope="col">Año</th>
+              <th scope="col">Color</th>
+              <th scope="col">Transmisión</th>
+              <th scope="col">VIN</th>
+              <th scope="col">Clave</th>
+              <th scope="col">Propietario</th>
+              <th scope="col">Notas</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (vehicle of items(); track vehicle.id) {
+              <tr>
+                <th scope="row" class="!text-sm !font-semibold !text-fg">
+                  {{ vehicle.licensePlate }}
+                </th>
+                <td class="whitespace-nowrap">{{ vehicle.make }} {{ vehicle.model }}</td>
+                <td>{{ vehicle.year }}</td>
+                <td>{{ vehicle.color || '—' }}</td>
+                <td class="whitespace-nowrap">{{ transmissionLabel(vehicle.transmission) }}</td>
+                <td class="font-mono text-xs break-all">{{ vehicle.vin || '—' }}</td>
+                <td>
+                  @if (vehicle.hasKey && vehicle.keyCode) {
+                    <app-key-display [keyCode]="vehicle.keyCode" size="sm" />
+                  } @else {
+                    <span class="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                      <app-icon name="lock-open" [size]="14" />
+                      Sin clave
+                    </span>
+                  }
+                </td>
+                <td>
+                  @if (vehicle.owner; as owner) {
+                    <a
+                      [routerLink]="['/customers', owner.id]"
+                      class="font-medium text-link hover:underline"
+                    >
+                      {{ owner.firstName }} {{ owner.lastName }}
+                    </a>
+                    @if (owner.phone) {
+                      <p class="text-xs text-fg-muted">{{ owner.phone }}</p>
+                    }
+                  } @else {
+                    <span class="text-fg-muted">Sin propietario actual</span>
+                  }
+                </td>
+                <td class="max-w-56">
+                  @if (vehicle.notes) {
+                    <p class="truncate" [title]="vehicle.notes">{{ vehicle.notes }}</p>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  <div class="flex items-center justify-end gap-1">
+                    <app-button
+                      variant="ghost"
+                      size="sm"
+                      [ariaLabel]="'Historial de órdenes del vehículo ' + vehicle.licensePlate"
+                      (clicked)="orders.open(vehicle)"
+                    >
+                      Historial
+                    </app-button>
+                    @if (canManage()) {
+                      <app-button
+                        variant="ghost"
+                        size="sm"
+                        [ariaLabel]="'Editar el vehículo ' + vehicle.licensePlate"
+                        (clicked)="dialog.openEdit(vehicle.id, vehicle.owner)"
+                      >
+                        Editar
+                      </app-button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </app-table>
 
-      @if (hasMore() || moreError()) {
-        <div class="p-4 border-t border-border flex flex-col items-center gap-2">
-          @if (moreError(); as message) {
-            <p class="text-sm text-danger-700" role="alert">{{ message }}</p>
-          }
-          <app-button
-            variant="secondary"
-            size="sm"
-            [loading]="isLoadingMore()"
-            (clicked)="loadMore()"
-          >
-            Cargar más
-          </app-button>
-        </div>
-      }
+        <app-pagination
+          label="Paginación de vehículos"
+          [page]="page()"
+          [total]="total()"
+          [disabled]="isPaging()"
+          (pageChange)="goToPage($event)"
+        />
+      </div>
     }
   </app-card>
+
+  <app-vehicle-orders-dialog
+    [open]="orders.isOpen()"
+    (openChange)="!$event && orders.close()"
+    [licensePlate]="orders.vehicle()?.licensePlate ?? ''"
+    [orders]="orders.items()"
+    [page]="orders.page()"
+    [total]="orders.total()"
+    [status]="orders.status()"
+    (pageChange)="orders.goTo($event)"
+    (retry)="orders.retry()"
+  />
 
   @if (canManage()) {
     <app-vehicle-dialog

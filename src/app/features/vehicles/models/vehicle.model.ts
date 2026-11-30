@@ -1,18 +1,19 @@
 import { normalizeEcuadorPlate } from '@shared/utils/ecuador-plate.validator';
 
-/** Cuántos vehículos se piden por página en la lista (UC-VEH-02). */
-export const VEHICLE_PAGE_SIZE = 20;
-
-/** El propietario actual de un vehículo. Todos los roles ven su nombre (el mechanic, solo eso). */
+/**
+ * El propietario actual de un vehículo. Todos los roles ven su nombre; el celular (`phone`) solo
+ * lo reciben `owner` y `advisor` (para el mechanic llega `null`).
+ */
 export interface VehicleOwner {
   id: string;
   firstName: string;
   lastName: string;
+  phone?: string | null;
 }
 
 /**
- * Vehículo tal como lo devuelve la búsqueda. `owner` es `null` si no tiene propietario actual.
- * `keyCode` está solo si `hasKey`: todos los roles la ven (D-DS-17).
+ * Vehículo tal como lo devuelve la búsqueda: todo lo que muestra la tabla. `owner` es `null` si no
+ * tiene propietario actual. `keyCode` está solo si `hasKey`: todos los roles la ven (D-DS-17).
  */
 export interface VehicleSummary {
   id: string;
@@ -20,16 +21,19 @@ export interface VehicleSummary {
   make: string;
   model: string;
   year: number;
+  color: string | null;
+  transmission: VehicleTransmission | null;
   vin: string | null;
   hasKey: boolean;
   keyCode: string | null;
+  notes: string | null;
   owner: VehicleOwner | null;
 }
 
-/** Una página de resultados; `hasMore` indica si quedan más por cargar. */
+/** Una página de resultados y cuántos vehículos coinciden en total (para la paginación). */
 export interface VehiclePage {
   items: VehicleSummary[];
-  hasMore: boolean;
+  total: number;
 }
 
 /** Tipos de transmisión que acepta la base de datos (`vehicles_transmission_valid`). */
@@ -42,12 +46,8 @@ export const TRANSMISSION_OPTIONS: readonly { value: VehicleTransmission; label:
   { value: 'other', label: 'Otra' },
 ];
 
-/** Vehículo completo, como se carga para editarlo (la lista no trae color, transmisión ni notas). */
-export interface Vehicle extends Omit<VehicleSummary, 'owner'> {
-  color: string | null;
-  transmission: VehicleTransmission | null;
-  notes: string | null;
-}
+/** Vehículo completo, como se carga para editarlo (sin el propietario). */
+export type Vehicle = Omit<VehicleSummary, 'owner'>;
 
 /**
  * Lo que el formulario envía al registrar o editar. Los opcionales sin valor van como texto
@@ -133,3 +133,50 @@ export function vehicleToInput(vehicle: Vehicle): VehicleInput {
     notes: vehicle.notes ?? '',
   };
 }
+
+/** Estados de una orden de trabajo (`docs/domain/state-machine.md`). */
+export type OrderStatus =
+  | 'draft'
+  | 'received'
+  | 'inspecting'
+  | 'awaiting_approval'
+  | 'approved'
+  | 'in_progress'
+  | 'awaiting_parts'
+  | 'completed'
+  | 'delivered'
+  | 'cancelled';
+
+/** Una orden de trabajo del historial de un vehículo. `number` es `null` mientras es borrador. */
+export interface VehicleOrder {
+  id: string;
+  number: string | null;
+  status: OrderStatus;
+  reportedProblem: string;
+  createdAt: string;
+}
+
+/** Una página del historial de órdenes y cuántas tiene el vehículo en total. */
+export interface OrderPage {
+  items: VehicleOrder[];
+  total: number;
+}
+
+/** Cómo se llama cada estado de una orden y qué color de etiqueta lleva. */
+export const ORDER_STATUS: Readonly<
+  Record<
+    OrderStatus,
+    { label: string; tone: 'neutral' | 'info' | 'warning' | 'success' | 'danger' }
+  >
+> = {
+  draft: { label: 'Borrador', tone: 'neutral' },
+  received: { label: 'Recibido', tone: 'info' },
+  inspecting: { label: 'En inspección', tone: 'info' },
+  awaiting_approval: { label: 'Esperando aprobación', tone: 'warning' },
+  approved: { label: 'Aprobada', tone: 'info' },
+  in_progress: { label: 'En reparación', tone: 'info' },
+  awaiting_parts: { label: 'Esperando repuestos', tone: 'warning' },
+  completed: { label: 'Lista para entrega', tone: 'success' },
+  delivered: { label: 'Entregada', tone: 'success' },
+  cancelled: { label: 'Cancelada', tone: 'danger' },
+};

@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { DataError, NotFoundError, ValidationError } from '@core/errors';
 import { SupabaseService } from '@core/supabase';
 import { DuplicatePlateError } from '../models/duplicate-plate.error';
-import { VEHICLE_PAGE_SIZE, VehicleInput } from '../models/vehicle.model';
+import { TABLE_PAGE_SIZE } from '@shared/components/pagination/pagination';
+import { VehicleInput } from '../models/vehicle.model';
 import { VehiclesService } from './vehicles.service';
 
 const row = (n: number, over: Record<string, unknown> = {}) => ({
@@ -11,12 +12,17 @@ const row = (n: number, over: Record<string, unknown> = {}) => ({
   make: 'Chevrolet',
   model: 'Spark',
   year: 2018,
+  color: 'Rojo',
+  transmission: 'manual',
   vin: null,
   has_key: true,
   key_code: '4821',
+  notes: null,
   owner_id: `c${n}`,
   owner_first_name: 'Carlos',
   owner_last_name: 'Cliente',
+  owner_phone: '0991000001',
+  total_count: 42,
   ...over,
 });
 
@@ -24,7 +30,18 @@ const row = (n: number, over: Record<string, unknown> = {}) => ({
 function query(result: unknown) {
   const calls: Record<string, unknown[][]> = {};
   const chain: Record<string, unknown> = {};
-  for (const name of ['select', 'update', 'eq', 'neq', 'is', 'limit', 'single', 'maybeSingle']) {
+  for (const name of [
+    'select',
+    'update',
+    'eq',
+    'neq',
+    'is',
+    'order',
+    'range',
+    'limit',
+    'single',
+    'maybeSingle',
+  ]) {
     chain[name] = (...args: unknown[]) => {
       (calls[name] ??= []).push(args);
       return ['single', 'maybeSingle'].includes(name) ? Promise.resolve(result) : chain;
@@ -76,13 +93,13 @@ describe('VehiclesService', () => {
     service = TestBed.inject(VehiclesService);
   });
 
-  it('calls search_vehicles with the workshop, the text and one extra row to detect more pages', async () => {
+  it('calls search_vehicles for the first page: 15 rows from the start', async () => {
     await service.search('w1', 'pba 12');
 
     expect(rpc).toHaveBeenCalledWith('search_vehicles', {
       p_workshop_id: 'w1',
       p_query: 'pba 12',
-      p_limit: VEHICLE_PAGE_SIZE + 1,
+      p_limit: TABLE_PAGE_SIZE,
       p_offset: 0,
     });
   });
@@ -95,13 +112,13 @@ describe('VehiclesService', () => {
     expect(rpc.mock.calls[1][1].p_query).toBeNull();
   });
 
-  it('passes the offset and the page size', async () => {
-    await service.search('w1', 'x', 40, 10);
+  it('asks for the page it is given, always of 15 rows', async () => {
+    await service.search('w1', 'x', 3);
     expect(rpc).toHaveBeenCalledWith('search_vehicles', {
       p_workshop_id: 'w1',
       p_query: 'x',
-      p_limit: 11,
-      p_offset: 40,
+      p_limit: 15,
+      p_offset: 30,
     });
   });
 
@@ -117,10 +134,13 @@ describe('VehiclesService', () => {
         make: 'Chevrolet',
         model: 'Spark',
         year: 2018,
+        color: 'Rojo',
+        transmission: 'manual',
         vin: '1HGBH41JXMN109186',
         hasKey: true,
         keyCode: '4821',
-        owner: { id: 'c1', firstName: 'Carlos', lastName: 'Cliente' },
+        notes: null,
+        owner: { id: 'c1', firstName: 'Carlos', lastName: 'Cliente', phone: '0991000001' },
       },
     ]);
   });
@@ -141,26 +161,24 @@ describe('VehiclesService', () => {
     });
   });
 
-  it('says there are more pages when the extra row arrives, and does not return it', async () => {
-    rpc.mockResolvedValue({
-      data: Array.from({ length: VEHICLE_PAGE_SIZE + 1 }, (_, i) => row(i)),
-      error: null,
-    });
-
-    const page = await service.search('w1', '');
-
-    expect(page.items).toHaveLength(VEHICLE_PAGE_SIZE);
-    expect(page.hasMore).toBe(true);
-  });
-
-  it('says there are no more pages when the answer fits', async () => {
+  it('returns the total of matches, which comes in every row', async () => {
     rpc.mockResolvedValue({ data: [row(1), row(2)], error: null });
-    expect(await service.search('w1', '')).toMatchObject({ hasMore: false });
+    expect(await service.search('w1', '')).toMatchObject({ total: 42 });
   });
 
-  it('returns an empty page when there is no data', async () => {
+  it('reads a total that arrives as text (bigint)', async () => {
+    rpc.mockResolvedValue({ data: [row(1, { total_count: '7' })], error: null });
+    expect((await service.search('w1', '')).total).toBe(7);
+  });
+
+  it('keeps the phone of the owner as null for the mechanic', async () => {
+    rpc.mockResolvedValue({ data: [row(1, { owner_phone: null })], error: null });
+    expect((await service.search('w1', '')).items[0].owner?.phone).toBeNull();
+  });
+
+  it('returns an empty page, with no total, when there is no data', async () => {
     rpc.mockResolvedValue({ data: null, error: null });
-    expect(await service.search('w1', '')).toEqual({ items: [], hasMore: false });
+    expect(await service.search('w1', '')).toEqual({ items: [], total: 0 });
   });
 
   it('throws a mapped error when the call fails', async () => {
@@ -413,6 +431,80 @@ describe('VehiclesService', () => {
     it('returns null when the customer is gone', async () => {
       from.mockReturnValue(query({ data: null, error: null }).chain);
       expect(await service.getOwnerById('c1')).toBeNull();
+    });
+  });
+
+  describe('listOrders', () => {
+    const orderRow = (n: number, over: Record<string, unknown> = {}) => ({
+      id: `o${n}`,
+      sequence_number: `OT-2025-000${n}`,
+      status: 'inspecting',
+      reported_problem: 'Ruido al frenar',
+      created_at: '2025-03-01T10:00:00Z',
+      ...over,
+    });
+
+    it('asks for the first 15 orders of the vehicle, newest first, with the total', async () => {
+      const q = query({ data: [orderRow(1)], error: null, count: 40 });
+      from.mockReturnValue(q.chain);
+
+      const page = await service.listOrders('v1');
+
+      expect(from).toHaveBeenCalledWith('work_orders');
+      expect(q.calls['select']).toEqual([
+        ['id, sequence_number, status, reported_problem, created_at', { count: 'exact' }],
+      ]);
+      expect(q.calls['eq']).toEqual([['vehicle_id', 'v1']]);
+      expect(q.calls['order']).toEqual([
+        ['created_at', { ascending: false }],
+        ['id', { ascending: false }],
+      ]);
+      expect(q.calls['range']).toEqual([[0, 14]]);
+      expect(page.total).toBe(40);
+    });
+
+    it('asks for the page it is given, of 15 orders', async () => {
+      const q = query({ data: [], error: null, count: 40 });
+      from.mockReturnValue(q.chain);
+      await service.listOrders('v1', 3);
+      expect(q.calls['range']).toEqual([[30, 44]]);
+    });
+
+    it('maps the rows, calling a draft by its missing number', async () => {
+      from.mockReturnValue(
+        query({
+          data: [orderRow(1), orderRow(2, { sequence_number: null, status: 'draft' })],
+          error: null,
+          count: 2,
+        }).chain,
+      );
+
+      expect((await service.listOrders('v1')).items).toEqual([
+        {
+          id: 'o1',
+          number: 'OT-2025-0001',
+          status: 'inspecting',
+          reportedProblem: 'Ruido al frenar',
+          createdAt: '2025-03-01T10:00:00Z',
+        },
+        {
+          id: 'o2',
+          number: null,
+          status: 'draft',
+          reportedProblem: 'Ruido al frenar',
+          createdAt: '2025-03-01T10:00:00Z',
+        },
+      ]);
+    });
+
+    it('returns an empty page when there are no orders', async () => {
+      from.mockReturnValue(query({ data: null, error: null, count: null }).chain);
+      expect(await service.listOrders('v1')).toEqual({ items: [], total: 0 });
+    });
+
+    it('turns a failure into a typed error', async () => {
+      from.mockReturnValue(query({ data: null, error: { message: 'boom' } }).chain);
+      await expect(service.listOrders('v1')).rejects.toBeInstanceOf(DataError);
     });
   });
 });
