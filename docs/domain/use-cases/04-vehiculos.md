@@ -127,9 +127,10 @@ Cada fallo tiene su mensaje ("La placa debe tener 3 letras y 3 o 4 números, com
   1. Usuario navega a "Vehículos".
   2. Ingresa placa o VIN en el buscador (la lista, sin texto, muestra todos los vehículos del taller).
   3. Sistema busca en `vehicles` filtrando por `workshop_id` y `deleted_at IS NULL`, con la función `search_vehicles`.
-  4. Sistema muestra los resultados coincidentes, de 20 en 20 ("Cargar más"): placa, marca, modelo, año, propietario actual y la clave oculta.
-  5. Usuario toca un resultado para ver su detalle (UC-VEH-03).
+  4. Sistema muestra los resultados coincidentes en una **tabla** (UC-VEH-03), **15 por página**, con "Mostrando 16–30 de 42" y la paginación para ir a otra página; cada página se pide al servidor.
+  5. Usuario cambia de página con la paginación; la búsqueda y la página quedan en la URL.
 - **Flujos alternativos**:
+  - **Una búsqueda nueva** vuelve a la primera página.
   - **Sin resultados**: sistema muestra estado vacío; Advisor y Owner ven además la opción "Registrar nuevo vehículo".
   - **Error al buscar**: se muestra el error con "Reintentar", nunca como "no hay vehículos".
 - **Reglas de negocio**:
@@ -147,25 +148,25 @@ Cada fallo tiene su mensaje ("La placa debe tener 3 letras y 3 o 4 números, com
 - **Prioridad**: MVP
 - **Precondiciones**: Usuario autenticado, vehículo existente en el taller activo.
 - **Flujo principal**:
-  1. Usuario navega al detalle del vehículo.
-  2. Sistema muestra:
-     - Datos del vehículo: placa, marca, modelo, año, color, VIN, transmisión, notas.
-     - **Clave del vehículo** 🆕: si `has_key = true`, se muestra el valor con toggle ver/ocultar. Si `has_key = false`, se muestra "Sin clave".
+  1. Usuario navega a "Vehículos". **No hay una página de detalle**: la lista es una tabla y cada fila trae todo el detalle del vehículo.
+  2. Sistema muestra en cada fila:
+     - Datos del vehículo: placa, marca, modelo, año, color, transmisión, VIN y notas (con "—" para lo que falte).
+     - **Clave del vehículo** 🆕: si `has_key = true`, el valor con toggle ver/ocultar. Si `has_key = false`, "Sin clave".
      - Propietario actual (vía `vehicle_ownerships` con `ended_at IS NULL`): nombre con enlace a su detalle de cliente; el celular lo ven solo Advisor y Owner (el Mechanic ve solo el nombre).
-     - Historial de órdenes (UC-VEH-05).
-     - Acciones según el rol: "Editar" (Advisor y Owner).
+     - Acciones según el rol: "Historial" (todos, UC-VEH-05) y "Editar" (Advisor y Owner).
   3. Usuario puede tocar el toggle de la clave para revelarla/ocultarla.
-  4. Usuario puede volver a la lista conservando su búsqueda.
+  4. Desde el detalle de un cliente, la placa de cada uno de sus vehículos lleva a esta lista filtrada por esa placa.
 - **Flujos alternativos**:
-  - **Vehículo sin clave**: se muestra "Sin clave" en lugar del input.
+  - **Vehículo sin clave**: se muestra "Sin clave" en lugar del valor.
   - **Vehículo sin propietario actual**: se muestra "Sin propietario actual".
-  - **Vehículo inexistente, de otro taller o eliminado**: "Vehículo no encontrado"; no distingue entre "no existe" y "es de otro taller".
   - **Error al cargar**: se muestra el error con "Reintentar".
+  - **Pantallas chicas**: la tabla se desplaza horizontalmente dentro de su tarjeta.
 - **Reglas de negocio**:
   - **La clave se muestra con toggle ver/ocultar** (por UX, no por seguridad). El valor por defecto es oculto (`••••`).
   - Todos los roles activos pueden ver la clave (D-DS-17).
-- **Datos involucrados**: `vehicles`, `vehicle_ownerships`, `work_orders`.
-- **Resultado esperado**: Detalle del vehículo visible, con clave (si aplica) y opción de revelarla.
+  - **Estándar de las tablas**: 15 registros por página, cada página pedida al servidor.
+- **Datos involucrados**: `vehicles`, `vehicle_ownerships`, `customers`.
+- **Resultado esperado**: Detalle de cada vehículo visible en la tabla, con clave (si aplica) y opción de revelarla.
 
 ---
 
@@ -207,16 +208,17 @@ Cada fallo tiene su mensaje ("La placa debe tener 3 letras y 3 o 4 números, com
 - **Prioridad**: MVP
 - **Precondiciones**: Usuario autenticado, vehículo existente en el taller activo.
 - **Flujo principal**:
-  1. Usuario navega al detalle del vehículo y toca "Historial".
-  2. Sistema muestra lista de órdenes de trabajo del vehículo, ordenadas por fecha descendente.
-  3. Cada orden muestra: número, fecha, estado y problema reportado. El **costo total** se añade cuando existan las cotizaciones y reparaciones que lo calculan (la orden no guarda un total propio).
-  4. Usuario puede tocar una orden para ver su detalle (llega con el feature de órdenes; mientras tanto solo se listan).
+  1. Usuario toca "Historial" en la fila del vehículo.
+  2. Sistema abre un **modal** con una **tabla** de las órdenes de trabajo del vehículo, ordenadas por fecha descendente, **15 por página** (cada página se pide al servidor) y con la paginación fija en el pie del modal.
+  3. Cada orden muestra: número (o "Borrador" mientras no lo tiene), estado, problema reportado y fecha. El **costo total** se añade cuando existan las cotizaciones y reparaciones que lo calculan (la orden no guarda un total propio).
+  4. Usuario cambia de página con la paginación, o cierra el modal para volver a la lista.
+  5. Usuario puede tocar una orden para ver su detalle (llega con el feature de órdenes; mientras tanto solo se listan).
 - **Flujos alternativos**:
   - **Sin órdenes**: sistema muestra estado vacío ("Este vehículo aún no tiene órdenes").
-  - **Error al cargar las órdenes**: se muestra solo ese bloque con "Reintentar"; el resto del detalle sigue visible.
+  - **Error al cargar las órdenes**: se muestra el error con "Reintentar", nunca como "no hay órdenes".
 - **Reglas de negocio**:
   - Solo se muestran órdenes del taller activo.
-  - Un Mechanic ve las órdenes abiertas y solo las cerradas propias, igual que en la lista de órdenes ([actores y roles](../actors-and-roles.md)).
+  - Un Mechanic ve las órdenes abiertas y solo las cerradas propias, igual que en la lista de órdenes ([actores y roles](../actors-and-roles.md)). **Pendiente**: la política de `work_orders` hoy deja leer todas las órdenes del taller a cualquier miembro; la regla se aplicará con la feature de órdenes, que define qué es "propia".
   - Se muestran todas las órdenes (abiertas, cerradas, canceladas).
 - **Datos involucrados**: `work_orders`, `vehicles`.
 - **Resultado esperado**: Historial visible.
