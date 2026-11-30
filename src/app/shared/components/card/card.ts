@@ -10,7 +10,7 @@ export class Card {
 
   readonly classes = () =>
     cn(
-      'bg-surface border border-border rounded-lg',
+      'glass border border-glass-border rounded-lg',
       this.padding() === 'none' && '',
       this.padding() === 'sm' && 'p-3',
       this.padding() === 'md' && 'p-4',
