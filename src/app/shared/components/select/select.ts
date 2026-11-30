@@ -26,7 +26,10 @@ interface PanelPosition {
   top: number | null;
   bottom: number | null;
   left: number;
+  /** Ancho del botón. */
   width: number;
+  /** El panel mide exactamente `width` (campos de formulario); si no, `width` es el mínimo. */
+  fixedWidth: boolean;
   maxHeight: number;
 }
 
@@ -57,7 +60,8 @@ const SEARCH_DEBOUNCE_MS = 300;
   selector: 'app-select',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => Select), multi: true }],
   host: {
-    class: 'block',
+    // `min-w-0`: dentro de una cuadrícula o un flex no debe ensancharse por el texto del botón.
+    class: 'block min-w-0',
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
     '(window:resize)': 'close()',
   },
@@ -372,8 +376,15 @@ export class Select implements ControlValueAccessor {
     return {
       top: up ? null : rect.bottom + PANEL_GAP,
       bottom: up ? window.innerHeight - rect.top + PANEL_GAP : null,
-      left: rect.left,
+      // Que el panel no se salga de la pantalla por la derecha (el botón es más angosto que ella).
+      left: Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(rect.left, window.innerWidth - rect.width - VIEWPORT_MARGIN),
+      ),
       width: rect.width,
+      // Un campo de formulario abre un panel del mismo ancho que él, y los textos largos pasan
+      // a la línea siguiente; un desplegable chico (en una fila o una barra) puede ensancharse.
+      fixedWidth: this.size() === 'md',
       maxHeight: Math.max(96, Math.min(PANEL_MAX_HEIGHT + (this.searchable() ? 52 : 0), room)),
     };
   }
