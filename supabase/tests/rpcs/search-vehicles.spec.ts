@@ -20,15 +20,21 @@ interface Row {
   make: string;
   model: string;
   year: number;
+  color: string | null;
+  transmission: string | null;
   vin: string | null;
   has_key: boolean;
   key_code: string | null;
+  notes: string | null;
   owner_id: string | null;
   owner_first_name: string | null;
   owner_last_name: string | null;
+  owner_phone: string | null;
+  /** bigint: el driver lo entrega como texto. */
+  total_count: string;
 }
 
-/** RPC search_vehicles: búsqueda por placa o VIN con el propietario actual (UC-VEH-02). */
+/** RPC search_vehicles: búsqueda por placa o VIN con el detalle y el propietario actual (UC-VEH-02 y 03). */
 describe('RPC search_vehicles', () => {
   let admin: Client;
 
@@ -74,7 +80,7 @@ describe('RPC search_vehicles', () => {
       await admin.query<Row>(`SELECT * FROM search_vehicles($1, $2, $3, $4)`, [
         workshop,
         query,
-        limit ?? 20,
+        limit ?? 15,
         offset ?? 0,
       ])
     ).rows;
@@ -172,6 +178,62 @@ describe('RPC search_vehicles', () => {
     });
   });
 
+  describe('detalle y total', () => {
+    it('trae todo lo que muestra la tabla', async () => {
+      await as(USER_ADVISOR_A, async () => {
+        const [spark] = await search('pba1234');
+        expect(spark).toMatchObject({
+          make: 'Chevrolet',
+          model: 'Spark',
+          year: 2018,
+          color: 'Rojo',
+          transmission: 'manual',
+          vin: null,
+          notes: null,
+        });
+      });
+    });
+
+    it('total_count es el total de coincidencias, no el de la página', async () => {
+      await as(USER_ADVISOR_A, async () => {
+        const page = await search(null, 2, 0);
+        expect(page).toHaveLength(2);
+        expect(page.map((r) => r.total_count)).toEqual(['5', '5']);
+        expect((await search(null, 2, 4)).map((r) => r.total_count)).toEqual(['5']);
+      });
+    });
+
+    it('total_count respeta el texto buscado', async () => {
+      await as(USER_ADVISOR_A, async () => {
+        expect((await search('pba', 1, 0)).map((r) => r.total_count)).toEqual(['2']);
+        expect((await search('pba1234')).map((r) => r.total_count)).toEqual(['1']);
+      });
+    });
+
+    it('pasado el final no vuelve ninguna fila (y por tanto ningún total)', async () => {
+      await as(USER_ADVISOR_A, async () => {
+        expect(await search(null, 15, 15)).toEqual([]);
+      });
+    });
+
+    it('el límite por defecto son 15 filas', async () => {
+      await withRollback(admin, async () => {
+        for (let n = 0; n < 20; n++) {
+          await admin.query(
+            `INSERT INTO vehicles (workshop_id, license_plate, make, model, year, has_key)
+             VALUES ($1, $2, 'Kia', 'Rio', 2020, false)`,
+            [WORKSHOP_A, `ZZA-${String(1000 + n)}`],
+          );
+        }
+        await actAsUser(admin, USER_ADVISOR_A);
+        const rows = (await admin.query<Row>(`SELECT * FROM search_vehicles($1)`, [WORKSHOP_A]))
+          .rows;
+        expect(rows).toHaveLength(15);
+        expect(rows[0].total_count).toBe('22');
+      });
+    });
+  });
+
   describe('propietario', () => {
     it('trae el propietario actual', async () => {
       await as(USER_ADVISOR_A, async () => {
@@ -227,25 +289,28 @@ describe('RPC search_vehicles', () => {
       });
     });
 
-    it('el mechanic ve el nombre del propietario pero no sus datos de contacto', async () => {
+    it('el mechanic ve el nombre del propietario pero no su celular', async () => {
       await as(USER_MECHANIC_A, async () => {
         const [spark] = await search('pba1234');
         expect(spark.owner_first_name).toBe('Carlos');
-        expect(Object.keys(spark).sort()).toEqual(
-          [
-            'has_key',
-            'id',
-            'key_code',
-            'license_plate',
-            'make',
-            'model',
-            'owner_first_name',
-            'owner_id',
-            'owner_last_name',
-            'vin',
-            'year',
-          ].sort(),
-        );
+        expect(spark.owner_phone).toBeNull();
+      });
+    });
+
+    it.each([
+      ['el owner', USER_OWNER_A],
+      ['el advisor', USER_ADVISOR_A],
+    ])('%s recibe el celular del propietario', async (_label, user) => {
+      await as(user, async () => {
+        const [spark] = await search('pba1234');
+        expect(spark.owner_phone).toBe('0991000001');
+      });
+    });
+
+    it('un vehículo sin propietario sale sin celular', async () => {
+      await as(USER_ADVISOR_A, async () => {
+        const [rio] = await search('pba5678');
+        expect(rio.owner_phone).toBeNull();
       });
     });
 
