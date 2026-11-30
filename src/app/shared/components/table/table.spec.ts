@@ -41,6 +41,9 @@ describe('Table', () => {
   });
 
   it('scrolls horizontally instead of squeezing the columns', () => {
-    expect(setup().querySelector('table')!.parentElement!.className).toContain('overflow-x-auto');
+    const wrapper = setup().querySelector('table')!.parentElement!;
+    expect(wrapper.className).toContain('overflow-x-auto');
+    // Para que un `sr-only` dentro de la tabla no ensanche la página.
+    expect(wrapper.className).toContain('relative');
   });
 });
