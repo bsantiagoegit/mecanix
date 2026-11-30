@@ -32,12 +32,13 @@ export class Button {
       'disabled:opacity-50 disabled:cursor-not-allowed',
       this.fullWidth() ? 'w-full' : '',
       // Variant
-      this.variant() === 'primary' && 'bg-primary-500 text-white hover:bg-primary-600',
+      this.variant() === 'primary' &&
+        'bg-primary-600 text-white shadow-sm hover:bg-primary-500 dark:shadow-[0_0_24px_-6px] dark:shadow-primary-500/60',
       this.variant() === 'secondary' &&
         'bg-neutral-100 text-neutral-900 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700',
       this.variant() === 'danger' && 'bg-danger-500 text-white hover:bg-danger-600',
       this.variant() === 'ghost' && 'text-fg hover:bg-neutral-100 dark:hover:bg-neutral-800',
-      this.variant() === 'link' && 'text-primary-600 hover:underline px-0',
+      this.variant() === 'link' && 'text-link hover:underline px-0',
       // Size
       this.size() === 'sm' && 'px-3 py-1.5 text-xs',
       this.size() === 'md' && 'px-4 py-2 text-sm',

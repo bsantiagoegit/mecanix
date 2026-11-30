@@ -21,40 +21,40 @@ Definir los design tokens: colores, tipografía, espaciado, radios y sombras.
 
 6 familias semánticas. Cada una con los tonos que se usan.
 
-#### Primary (blue)
+#### Primary (violet)
 
-Acciones principales, links, focus.
+Acciones principales, focus. Los botones primarios usan `primary-600` (hover `primary-500`); los enlaces y textos de acento usan el token `link` (ver abajo), no un tono fijo.
 
 ```css
---color-primary-50: #eff6ff;
---color-primary-100: #dbeafe;
---color-primary-200: #bfdbfe;
---color-primary-300: #93c5fd;
---color-primary-400: #60a5fa;
---color-primary-500: #3b82f6; /* default */
---color-primary-600: #2563eb; /* hover */
---color-primary-700: #1d4ed8; /* active */
---color-primary-800: #1e40af;
---color-primary-900: #1e3a8a;
---color-primary-950: #172554;
+--color-primary-50: #f5f3ff;
+--color-primary-100: #ede9fe;
+--color-primary-200: #ddd6fe;
+--color-primary-300: #c4b5fd;
+--color-primary-400: #a78bfa;
+--color-primary-500: #8b5cf6;
+--color-primary-600: #7c3aed; /* botón primario */
+--color-primary-700: #6d28d9;
+--color-primary-800: #5b21b6;
+--color-primary-900: #4c1d95;
+--color-primary-950: #2e1065;
 ```
 
-#### Neutral (slate)
+#### Neutral (zinc)
 
-Fondos, bordes, texto.
+Fondos, bordes, texto. Grises sin tinte azul, hasta casi negro (`neutral-950`).
 
 ```css
---color-neutral-50: #f8fafc;
---color-neutral-100: #f1f5f9;
---color-neutral-200: #e2e8f0;
---color-neutral-300: #cbd5e1;
---color-neutral-400: #94a3b8;
---color-neutral-500: #64748b;
---color-neutral-600: #475569;
---color-neutral-700: #334155;
---color-neutral-800: #1e293b;
---color-neutral-900: #0f172a;
---color-neutral-950: #020617;
+--color-neutral-50: #fafafa;
+--color-neutral-100: #f4f4f5;
+--color-neutral-200: #e4e4e7;
+--color-neutral-300: #d4d4d8;
+--color-neutral-400: #a1a1aa;
+--color-neutral-500: #71717a;
+--color-neutral-600: #52525b;
+--color-neutral-700: #3f3f46;
+--color-neutral-800: #27272a;
+--color-neutral-900: #18181b;
+--color-neutral-950: #09090b;
 ```
 
 #### Success (green)
@@ -115,24 +115,43 @@ Alias que apuntan a la paleta. Permiten cambiar el tema sin tocar componentes.
 ```css
 /* Light mode (default) */
 :root {
-  --color-bg: var(--color-neutral-50); /* fondo de página */
-  --color-surface: #ffffff; /* fondo de cards, modales */
+  --color-bg: #f6f5fb; /* fondo de página (lavanda muy suave) */
+  --color-surface: #ffffff; /* campos y paneles sólidos */
   --color-border: var(--color-neutral-200); /* bordes */
   --color-fg: var(--color-neutral-900); /* texto principal */
   --color-fg-muted: var(--color-neutral-500); /* texto secundario */
+  --color-link: var(--color-primary-600); /* enlaces y textos de acento */
+  --color-glass-border: rgb(24 24 27 / 0.08); /* borde del vidrio */
 }
 
 /* Dark mode (override) */
 [data-theme='dark'] {
-  --color-bg: var(--color-neutral-950); /* fondo muy oscuro */
-  --color-surface: var(--color-neutral-900); /* cards, modales */
-  --color-border: var(--color-neutral-800); /* bordes */
+  --color-bg: var(--color-neutral-950); /* casi negro */
+  --color-surface: #101014; /* campos y paneles sólidos */
+  --color-border: rgb(255 255 255 / 0.1); /* bordes */
   --color-fg: var(--color-neutral-50); /* texto principal */
   --color-fg-muted: var(--color-neutral-400); /* texto secundario */
+  --color-link: var(--color-primary-300); /* más claro: legible sobre negro */
+  --color-glass-border: rgb(255 255 255 / 0.12);
 }
 ```
 
-**Uso**: `bg-bg`, `bg-surface`, `border-border`, `text-fg`, `text-fg-muted`.
+**Uso**: `bg-bg`, `bg-surface`, `border-border`, `text-fg`, `text-fg-muted`, `text-link`, `border-glass-border`.
+
+### Vidrio (liquid glass)
+
+Superficies translúcidas con desenfoque del fondo, un brillo fino en el canto superior y una sombra suave. Dos utilidades en `styles.css`:
+
+- `glass`: menú lateral, barra superior móvil y tarjetas (`app-card`).
+- `glass-strong`: más opaca, para lo que se apoya sobre contenido y debe leerse bien (el modal).
+
+Reglas:
+
+- **Solo superficies grandes y pocas**: `backdrop-filter` cuesta en teléfonos modestos. No se aplica a cada fila de una lista.
+- **Nunca dentro de otro vidrio**: un desenfoque anidado no ve lo que hay detrás del padre y deja pasar el texto de abajo. Los desplegables, el tooltip y el pie fijo de un formulario en un modal son **sólidos** (`bg-surface`).
+- **Necesita color detrás**: el fondo de la página lleva un resplandor violeta fijo (`body::before`, variables `--ambient-a` y `--ambient-b`); sobre un fondo plano el vidrio parece gris.
+- **Respaldo**: sin soporte de `backdrop-filter`, o con `prefers-reduced-transparency`, se usa el color sólido `--glass-solid`.
+- Las páginas no ponen `bg-bg` en su contenedor a pantalla completa: taparía el resplandor.
 
 ---
 

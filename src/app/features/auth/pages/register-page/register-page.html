@@ -1,4 +1,4 @@
-<div class="min-h-screen flex items-center justify-center p-4 bg-bg">
+<div class="min-h-screen flex items-center justify-center p-4">
   <app-card padding="lg" class="w-full max-w-md">
     @if (auth.registeredEmail(); as email) {
       <div class="text-center" role="status">
@@ -8,10 +8,7 @@
           >. Confírmalo para activar tu cuenta. Después, el dueño de tu taller debe agregarte para
           que puedas entrar.
         </p>
-        <a
-          routerLink="/auth/login"
-          class="mt-6 inline-block text-sm text-primary-600 hover:underline"
-        >
+        <a routerLink="/auth/login" class="mt-6 inline-block text-sm text-link hover:underline">
           Ir a iniciar sesión
         </a>
       </div>
@@ -81,7 +78,7 @@
 
       <div class="mt-6 text-center text-sm text-fg-muted">
         ¿Ya tienes cuenta?
-        <a routerLink="/auth/login" class="text-primary-600 hover:underline">Inicia sesión</a>
+        <a routerLink="/auth/login" class="text-link hover:underline">Inicia sesión</a>
       </div>
     }
   </app-card>
