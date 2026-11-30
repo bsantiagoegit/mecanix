@@ -46,7 +46,9 @@
       [style.bottom]="pos.bottom === null ? 'auto' : pos.bottom + 'px'"
       [style.left.px]="pos.left"
       style="right: auto"
+      [style.width.px]="pos.fixedWidth ? pos.width : null"
       [style.minWidth.px]="pos.width"
+      [style.maxWidth]="'calc(100vw - 16px)'"
       [style.maxHeight.px]="pos.maxHeight"
     >
       @if (searchable()) {
@@ -94,7 +96,7 @@
                 <app-icon name="check" />
               }
             </span>
-            <span class="truncate" [class.font-medium]="option.value === value()">{{
+            <span class="min-w-0 break-words" [class.font-medium]="option.value === value()">{{
               option.label
             }}</span>
           </li>

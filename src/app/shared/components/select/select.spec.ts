@@ -299,6 +299,26 @@ describe('Select (panel placement)', () => {
     expect(panel.style.right).toBe('auto');
   });
 
+  it('shrinks with its container instead of growing with the text of the button', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-select').className).toContain('min-w-0');
+  });
+
+  it('makes the panel exactly as wide as a form field, and lets long texts wrap', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('button[role="combobox"]')!.click();
+    fixture.detectChanges();
+    const panel = el.querySelector<HTMLElement>('[role="listbox"]')!.parentElement!;
+    expect(panel.style.width).not.toBe('');
+    expect(panel.style.maxWidth).toContain('100vw');
+    const label = el.querySelector('[role="option"] span.min-w-0')!;
+    expect(label.className).toContain('break-words');
+    expect(label.className).not.toContain('truncate');
+  });
+
   it('does not scroll the ancestors when it opens (that would close it)', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
