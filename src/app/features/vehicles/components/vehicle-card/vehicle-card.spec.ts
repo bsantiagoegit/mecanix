@@ -37,6 +37,19 @@ describe('VehicleCard', () => {
     expect(el.textContent).not.toContain('4821');
   });
 
+  it('puts the key on the same line as the plate, before the make and model', () => {
+    const el = setup(vehicle());
+    const plateRow = el.querySelector('p.font-semibold')!.parentElement!;
+    expect(plateRow.querySelector('app-key-display')).not.toBeNull();
+    expect(plateRow.textContent).not.toContain('Chevrolet');
+  });
+
+  it('puts "Sin clave" on the plate line too, so the cards line up', () => {
+    const el = setup(vehicle({ hasKey: false, keyCode: null }));
+    const plateRow = el.querySelector('p.font-semibold')!.parentElement!;
+    expect(plateRow.textContent).toContain('Sin clave');
+  });
+
   it('says "Sin clave" when the vehicle has no key', () => {
     const el = setup(vehicle({ hasKey: false, keyCode: null }));
     expect(el.querySelector('app-key-display')).toBeNull();
