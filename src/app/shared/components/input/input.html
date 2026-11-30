@@ -12,6 +12,13 @@
   }
 
   <div class="relative">
+    @if (icon(); as iconName) {
+      <app-icon
+        [name]="iconName"
+        [size]="18"
+        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted"
+      />
+    }
     <input
       [id]="inputId"
       [type]="inputType()"

@@ -21,6 +21,23 @@ describe('Input', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('leading icon', () => {
+    it('has no icon and the normal padding by default', () => {
+      expect(fixture.nativeElement.querySelector('app-icon')).toBeNull();
+      expect(field().className).toContain('px-3');
+      expect(field().className).not.toContain('pl-10');
+    });
+
+    it('shows a decorative icon inside the field, leaving room for it', async () => {
+      fixture.componentRef.setInput('icon', 'search');
+      await fixture.whenStable();
+      const icon = fixture.nativeElement.querySelector('app-icon') as HTMLElement;
+      expect(icon).not.toBeNull();
+      expect(icon.className).toContain('pointer-events-none');
+      expect(field().className).toContain('pl-10');
+    });
+  });
+
   describe('maxChars and inputmode', () => {
     it('sets no limit and no keyboard hint by default', () => {
       expect(field().hasAttribute('maxlength')).toBe(false);

@@ -1,6 +1,7 @@
 import { Component, computed, forwardRef, input, model, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Icon } from '../icon/icon';
+import { AppIconName } from '../icon/icons';
 
 let nextId = 0;
 
@@ -28,6 +29,8 @@ export class Input implements ControlValueAccessor {
   readonly disabled = input(false);
   readonly autocomplete = input<string>('off');
   readonly revealable = input(false);
+  /** Icono decorativo al inicio del campo (p. ej. la lupa de una búsqueda). */
+  readonly icon = input<AppIconName | null>(null);
   /**
    * Cuántos caracteres se pueden escribir (atributo `maxlength` del campo); sin él, sin límite.
    * No se llama `maxlength` a propósito: con ese nombre Angular añadiría por su cuenta un
@@ -48,7 +51,8 @@ export class Input implements ControlValueAccessor {
 
   readonly inputClasses = computed(() => {
     const base =
-      'h-11 w-full px-3 rounded-md border bg-surface text-base text-fg transition-colors ' +
+      (this.icon() ? 'h-11 w-full pl-10 pr-3' : 'h-11 w-full px-3') +
+      ' rounded-md border bg-surface text-base text-fg transition-colors ' +
       'placeholder:text-fg-muted focus:outline-none focus:ring-2 ' +
       'disabled:opacity-50 disabled:cursor-not-allowed';
     return this.error()

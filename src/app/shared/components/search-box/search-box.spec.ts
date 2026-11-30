@@ -25,6 +25,13 @@ describe('SearchBox', () => {
     expect(fixture.nativeElement.querySelector('label')?.textContent).toContain('Buscar');
   });
 
+  it('shows a magnifying glass so it reads as a search field', () => {
+    const { fixture } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-icon')).not.toBeNull();
+    expect(el.querySelector('input')?.className).toContain('pl-10');
+  });
+
   it('shows the label it receives', () => {
     TestBed.configureTestingModule({ imports: [SearchBox] });
     const fixture = TestBed.createComponent(SearchBox);
