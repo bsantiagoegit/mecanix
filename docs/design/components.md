@@ -190,7 +190,7 @@ La validación está en `@shared/utils/password.validator.ts` (`passwordValidato
 **Comportamiento**:
 
 - Es el patrón ARIA «select-only combobox»: un `<button role="combobox">` con `aria-expanded`, `aria-controls` y `aria-activedescendant`, y un `<ul role="listbox">` con `role="option"` y `aria-selected`. El foco se queda en el botón (con `searchable`, pasa al buscador del panel, que también es un `combobox`).
-- El panel es `position: fixed`: no lo recorta un contenedor con scroll (por ejemplo el cuerpo de un modal). Se abre hacia abajo y, si no cabe, hacia arriba; se cierra al desplazarse o cambiar el tamaño de la ventana.
+- El panel es un **popover** (`popover="manual"`, capa superior del navegador) con `position: fixed`: no lo recorta un contenedor con scroll (por ejemplo el cuerpo de un modal) ni lo desplaza un ancestro con `backdrop-filter` o `transform` (el modal de vidrio, el menú), que hacen que `fixed` mida desde ellos y no desde la pantalla. Se abre hacia abajo y, si no cabe, hacia arriba; se cierra al desplazarse o cambiar el tamaño de la ventana.
 - La opción elegida lleva una marca (✓); las deshabilitadas no se pueden elegir ni recibir el foco con las flechas.
 
 **Teclado**: `Enter`, `Espacio` o flechas abren; flechas, `Inicio` y `Fin` mueven; `Enter` o `Espacio` eligen; `Esc` cierra **sin cerrar el modal que lo contenga**; `Tab` cierra; escribir una letra salta a la opción que empieza así.
