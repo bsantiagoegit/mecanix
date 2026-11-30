@@ -200,6 +200,9 @@ export class Select implements ControlValueAccessor {
     // El panel existe tras el siguiente pintado: recién entonces se puede enfocar el buscador.
     afterNextRender(
       () => {
+        // Capa superior del navegador: un ancestro con `backdrop-filter` o `transform` (el modal
+        // de vidrio, el menú) haría que `fixed` midiera desde él y no desde la pantalla.
+        this.panel()?.nativeElement.showPopover?.();
         this.searchInput()?.nativeElement.focus();
         this.scrollActiveIntoView();
       },
@@ -357,8 +360,8 @@ export class Select implements ControlValueAccessor {
 
   // ---- Posición ----
   /**
-   * El panel es `fixed` para que no lo recorte un contenedor con scroll (p. ej. el cuerpo de un
-   * modal). Se abre hacia abajo y, si no cabe, hacia arriba.
+   * El panel es un popover (capa superior, `fixed`) para que no lo recorte un contenedor con
+   * scroll (p. ej. el cuerpo de un modal) ni lo desplace un ancestro con `backdrop-filter`. Se abre hacia abajo y, si no cabe, hacia arriba.
    */
   private computePosition(): PanelPosition {
     const rect = this.trigger()!.nativeElement.getBoundingClientRect();
@@ -375,11 +378,23 @@ export class Select implements ControlValueAccessor {
     };
   }
 
+  /**
+   * Deja visible la opción activa moviendo **solo el scroll de la lista**. No se usa
+   * `scrollIntoView`: además de la lista desplaza a los ancestros (el cuerpo de un modal), y ese
+   * scroll cerraría el desplegable recién abierto (ver `onAnyScroll`).
+   */
   private scrollActiveIntoView(): void {
     const index = this.activeIndex();
     if (index < 0) return;
-    this.panel()
-      ?.nativeElement.querySelector(`#${this.optionId(index)}`)
-      ?.scrollIntoView?.({ block: 'nearest' });
+    const panel = this.panel()?.nativeElement;
+    const list = panel?.querySelector<HTMLElement>('[role="listbox"]');
+    const option = panel?.querySelector<HTMLElement>(`#${this.optionId(index)}`);
+    if (!list || !option) return;
+
+    const top = option.offsetTop - list.offsetTop;
+    const bottom = top + option.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight)
+      list.scrollTop = bottom - list.clientHeight;
   }
 }

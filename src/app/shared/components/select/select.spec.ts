@@ -265,6 +265,56 @@ class SearchHost {
   readonly searched: string[] = [];
 }
 
+describe('Select (panel placement)', () => {
+  it('renders the panel as a popover, in the top layer, so no ancestor displaces it', async () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const showPopover = vi.fn();
+    (HTMLElement.prototype as unknown as { showPopover: () => void }).showPopover = showPopover;
+    try {
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector<HTMLButtonElement>('button[role="combobox"]')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const panel = el.querySelector('[role="listbox"]')!.parentElement!;
+      expect(panel.getAttribute('popover')).toBe('manual');
+      expect(showPopover).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (HTMLElement.prototype as unknown as { showPopover?: () => void }).showPopover;
+    }
+  });
+
+  it('pins the panel by its top or its bottom, and frees the other side', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('button[role="combobox"]')!.click();
+    fixture.detectChanges();
+    const panel = el.querySelector<HTMLElement>('[role="listbox"]')!.parentElement!;
+    // Un popover trae `inset: 0` del navegador: el lado libre debe ser `auto`, o el panel se estira.
+    const sides = [panel.style.top, panel.style.bottom];
+    expect(sides).toContain('auto');
+    expect(sides.filter((side) => side.endsWith('px'))).toHaveLength(1);
+    expect(panel.style.right).toBe('auto');
+  });
+
+  it('does not scroll the ancestors when it opens (that would close it)', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector<HTMLButtonElement>('button[role="combobox"]')!.click();
+      fixture.detectChanges();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+});
+
 describe('Select (searchable)', () => {
   function searchSetup() {
     vi.useFakeTimers();

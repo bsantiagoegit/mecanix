@@ -40,10 +40,12 @@
   @if (isOpen() && position(); as pos) {
     <div
       #panel
-      class="fixed z-[60] flex flex-col overflow-hidden rounded-md border border-glass-border bg-surface text-fg shadow-lg"
-      [style.top.px]="pos.top"
-      [style.bottom.px]="pos.bottom"
+      popover="manual"
+      class="fixed z-[60] m-0 flex flex-col overflow-hidden p-0 rounded-md border border-glass-border bg-surface text-fg shadow-lg"
+      [style.top]="pos.top === null ? 'auto' : pos.top + 'px'"
+      [style.bottom]="pos.bottom === null ? 'auto' : pos.bottom + 'px'"
       [style.left.px]="pos.left"
+      style="right: auto"
       [style.minWidth.px]="pos.width"
       [style.maxHeight.px]="pos.maxHeight"
     >
