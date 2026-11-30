@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Component } from '@angular/core';
+import { Router, provideRouter } from '@angular/router';
 import { initialAuthState } from '@core/auth/store/auth.state';
 import { Workshop } from '@core/workshops';
 import { initialWorkshopState } from '@core/workshops/store/workshop.state';
@@ -27,7 +28,7 @@ function render(role: 'owner' | 'advisor' | 'mechanic' | null, active: Workshop 
   TestBed.configureTestingModule({
     imports: [Shell],
     providers: [
-      provideRouter([]),
+      provideRouter([{ path: 'customers', component: Blank }]),
       provideTestStore({
         auth: { ...initialAuthState, isAuthenticated: true, activeWorkshopId: 'w1', role },
         workshops: { ...initialWorkshopState, available: active ? [active] : [], active },
@@ -37,6 +38,9 @@ function render(role: 'owner' | 'advisor' | 'mechanic' | null, active: Workshop 
   const fixture = TestBed.createComponent(Shell);
   return { fixture, element: fixture.nativeElement as HTMLElement };
 }
+
+@Component({ template: '' })
+class Blank {}
 
 const links = (element: HTMLElement) =>
   Array.from(element.querySelectorAll('a')).map((a) => a.getAttribute('href'));
@@ -54,7 +58,7 @@ describe('Shell', () => {
 
       const hrefs = links(element);
       expect(hrefs.filter((h) => h === '/dashboard')).toHaveLength(2);
-      expect(element.querySelector('header a[aria-label="Ir al dashboard"]')).not.toBeNull();
+      expect(element.querySelector('aside a[aria-label="Ir al dashboard"]')).not.toBeNull();
       expect(element.querySelector('nav a[href="/dashboard"]')?.textContent).toContain('Dashboard');
     }
   });
@@ -80,7 +84,7 @@ describe('Shell', () => {
   it('shows the workshop identity inside the brand link', async () => {
     const { fixture, element } = render('owner', workshop());
     await fixture.whenStable();
-    expect(element.querySelector('header a[aria-label="Ir al dashboard"]')?.textContent).toContain(
+    expect(element.querySelector('aside a[aria-label="Ir al dashboard"]')?.textContent).toContain(
       'Taller Pérez',
     );
   });
@@ -97,7 +101,7 @@ describe('Shell', () => {
     expect(links(element)).not.toContain('/settings');
   });
 
-  describe('workshop identity in the header', () => {
+  describe('workshop identity in the menu', () => {
     it('shows the name and the logo', async () => {
       const { fixture, element } = render(
         'owner',
@@ -105,8 +109,8 @@ describe('Shell', () => {
       );
       await fixture.whenStable();
 
-      expect(element.querySelector('header')?.textContent).toContain('Taller Pérez');
-      const img = element.querySelector('header img');
+      expect(element.querySelector('aside')?.textContent).toContain('Taller Pérez');
+      const img = element.querySelector('aside img');
       expect(img?.getAttribute('src')).toBe('https://x.test/logo.png');
       expect(img?.getAttribute('alt')).toBe('Logo de Taller Pérez');
     });
@@ -115,8 +119,8 @@ describe('Shell', () => {
       const { fixture, element } = render('owner', workshop());
       await fixture.whenStable();
 
-      expect(element.querySelector('header img')).toBeNull();
-      expect(element.querySelector('header [aria-hidden="true"]')?.textContent?.trim()).toBe('T');
+      expect(element.querySelector('aside img')).toBeNull();
+      expect(element.querySelector('aside [aria-hidden="true"]')?.textContent?.trim()).toBe('T');
     });
 
     it('falls back to the initial when the image fails to load', async () => {
@@ -126,11 +130,11 @@ describe('Shell', () => {
       );
       await fixture.whenStable();
 
-      element.querySelector('header img')?.dispatchEvent(new Event('error'));
+      element.querySelector('aside img')?.dispatchEvent(new Event('error'));
       await fixture.whenStable();
 
-      expect(element.querySelector('header img')).toBeNull();
-      expect(element.querySelector('header [aria-hidden="true"]')?.textContent?.trim()).toBe('T');
+      expect(element.querySelector('aside img')).toBeNull();
+      expect(element.querySelector('aside [aria-hidden="true"]')?.textContent?.trim()).toBe('T');
     });
 
     it('tries the new logo once the workshop is updated after a broken one', async () => {
@@ -139,7 +143,7 @@ describe('Shell', () => {
         workshop({ logoUrl: 'https://x.test/broken.png' }),
       );
       await fixture.whenStable();
-      element.querySelector('header img')?.dispatchEvent(new Event('error'));
+      element.querySelector('aside img')?.dispatchEvent(new Event('error'));
       await fixture.whenStable();
 
       TestBed.inject(MockStore).dispatch(
@@ -158,9 +162,99 @@ describe('Shell', () => {
       });
       await fixture.whenStable();
 
-      expect(element.querySelector('header img')?.getAttribute('src')).toBe(
+      expect(element.querySelector('aside img')?.getAttribute('src')).toBe(
         'https://x.test/new.png',
       );
+    });
+  });
+  describe('the side menu', () => {
+    const labels = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+
+    it('lists the sections in order, each with an icon', async () => {
+      const { fixture, element } = render('owner', workshop());
+      await fixture.whenStable();
+      expect(labels(element)).toEqual([
+        'Dashboard',
+        'Clientes',
+        'Vehículos',
+        'Equipo',
+        'Configuración',
+      ]);
+      for (const a of Array.from(element.querySelectorAll('nav a'))) {
+        expect(a.querySelector('app-icon svg, app-icon')).not.toBeNull();
+      }
+    });
+
+    it.each(['advisor', 'mechanic'] as const)(
+      'hides team and settings from the %s',
+      async (role) => {
+        const { fixture, element } = render(role, workshop());
+        await fixture.whenStable();
+        expect(labels(element)).toEqual(['Dashboard', 'Clientes', 'Vehículos']);
+      },
+    );
+
+    it('marks the current section as the active one', async () => {
+      const { fixture, element } = render('owner', workshop());
+      await TestBed.inject(Router).navigateByUrl('/customers');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const current = element.querySelectorAll('nav a[aria-current="page"]');
+      expect(current).toHaveLength(1);
+      expect(current[0].getAttribute('href')).toBe('/customers');
+      expect(current[0].className).toContain('bg-primary-50');
+      expect(element.querySelector('nav a[href="/vehicles"]')?.className).not.toContain(
+        'bg-primary-50',
+      );
+    });
+
+    it('opens from the top bar button and closes with the close button, Esc, the backdrop or a link', async () => {
+      const { fixture, element } = render('owner', workshop());
+      await fixture.whenStable();
+      const open = () => {
+        element
+          .querySelector<HTMLButtonElement>('header button[aria-label="Abrir el menú"]')!
+          .click();
+        fixture.detectChanges();
+      };
+      const isOpen = () => fixture.componentInstance.menuOpen();
+      expect(isOpen()).toBe(false);
+
+      open();
+      expect(isOpen()).toBe(true);
+      expect(element.querySelector('header button')?.getAttribute('aria-expanded')).toBe('true');
+
+      element
+        .querySelector<HTMLButtonElement>('aside button[aria-label="Cerrar el menú"]')!
+        .click();
+      expect(isOpen()).toBe(false);
+
+      open();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(isOpen()).toBe(false);
+
+      open();
+      element.querySelector<HTMLElement>('div.fixed.inset-0')!.click();
+      expect(isOpen()).toBe(false);
+
+      open();
+      element.querySelector<HTMLAnchorElement>('nav a[href="/customers"]')!.click();
+      expect(isOpen()).toBe(false);
+    });
+
+    it('shows the user and logs out from the menu', async () => {
+      const { fixture, element } = render('owner', workshop());
+      await fixture.whenStable();
+      const logout = vi
+        .spyOn(fixture.componentInstance.auth, 'logout')
+        .mockImplementation(() => {});
+      const button = Array.from(element.querySelectorAll<HTMLButtonElement>('aside button')).find(
+        (b) => b.textContent?.includes('Cerrar sesión'),
+      )!;
+      button.click();
+      expect(logout).toHaveBeenCalled();
     });
   });
 });
