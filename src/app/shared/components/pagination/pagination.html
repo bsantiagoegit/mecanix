@@ -1,0 +1,68 @@
+@if (total() > 0) {
+  <nav
+    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-4 py-3"
+    [attr.aria-label]="label()"
+  >
+    <p class="text-sm text-fg-muted" aria-live="polite">
+      Mostrando {{ from() }}–{{ to() }} de {{ total() }}
+    </p>
+
+    @if (pageCount() > 1) {
+      <ul class="flex flex-wrap items-center gap-1">
+        <li>
+          <button
+            type="button"
+            class="flex h-9 items-center gap-1 rounded-md px-2 text-sm text-fg hover:bg-neutral-100 disabled:opacity-40 dark:hover:bg-neutral-800"
+            aria-label="Página anterior"
+            [disabled]="disabled() || !hasPrevious()"
+            (click)="go(page() - 1)"
+          >
+            <app-icon name="chevron-left" [size]="18" />
+            <span class="hidden sm:inline">Anterior</span>
+          </button>
+        </li>
+
+        @for (item of items(); track $index) {
+          <li>
+            @if (item === 'gap') {
+              <span
+                class="flex h-9 w-6 items-center justify-center text-fg-muted"
+                aria-hidden="true"
+                >…</span
+              >
+            } @else {
+              <button
+                type="button"
+                class="h-9 min-w-9 rounded-md px-2 text-sm hover:bg-neutral-100 disabled:opacity-40 dark:hover:bg-neutral-800"
+                [class]="
+                  item === page()
+                    ? 'bg-primary-50 font-semibold text-primary-700 dark:bg-primary-500/15 dark:text-primary-300'
+                    : 'text-fg'
+                "
+                [attr.aria-label]="'Página ' + item"
+                [attr.aria-current]="item === page() ? 'page' : null"
+                [disabled]="disabled()"
+                (click)="go(item)"
+              >
+                {{ item }}
+              </button>
+            }
+          </li>
+        }
+
+        <li>
+          <button
+            type="button"
+            class="flex h-9 items-center gap-1 rounded-md px-2 text-sm text-fg hover:bg-neutral-100 disabled:opacity-40 dark:hover:bg-neutral-800"
+            aria-label="Página siguiente"
+            [disabled]="disabled() || !hasNext()"
+            (click)="go(page() + 1)"
+          >
+            <span class="hidden sm:inline">Siguiente</span>
+            <app-icon name="chevron-right" [size]="18" />
+          </button>
+        </li>
+      </ul>
+    }
+  </nav>
+}
