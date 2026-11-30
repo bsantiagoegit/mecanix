@@ -1,4 +1,4 @@
-<div class="min-h-screen flex items-center justify-center p-4 bg-bg">
+<div class="min-h-screen flex items-center justify-center p-4">
   <app-card padding="lg" class="w-full max-w-md">
     @if (auth.invitation(); as invitation) {
       <div class="text-center mb-6">
@@ -54,7 +54,7 @@
 
       <p class="text-center text-sm text-fg-muted mt-6">
         ¿No eres tú?
-        <button type="button" (click)="logout()" class="text-primary-600 hover:underline">
+        <button type="button" (click)="logout()" class="text-link hover:underline">
           Cerrar sesión
         </button>
       </p>

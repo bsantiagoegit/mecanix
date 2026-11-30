@@ -33,6 +33,6 @@ export class ThemeService {
     document.documentElement.dataset['theme'] = isDark ? 'dark' : 'light';
 
     const meta = document.querySelector('meta[name="theme-color"]');
-    meta?.setAttribute('content', isDark ? '#020617' : '#ffffff');
+    meta?.setAttribute('content', isDark ? '#09090b' : '#f6f5fb');
   }
 }

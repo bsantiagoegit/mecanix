@@ -1,9 +1,5 @@
 <div class="max-w-3xl mx-auto flex flex-col gap-6">
-  <a
-    routerLink="/customers"
-    [queryParams]="backParams()"
-    class="text-sm text-primary-600 hover:underline"
-  >
+  <a routerLink="/customers" [queryParams]="backParams()" class="text-sm text-link hover:underline">
     ← Volver a clientes
   </a>
 
@@ -32,7 +28,7 @@
           <a
             routerLink="/customers"
             [queryParams]="backParams()"
-            class="text-sm text-primary-600 hover:underline"
+            class="text-sm text-link hover:underline"
           >
             Ir a la lista de clientes
           </a>
