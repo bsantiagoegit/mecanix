@@ -28,6 +28,11 @@ export class Pagination {
   readonly pageSize = input(TABLE_PAGE_SIZE);
   /** Nombre de la navegación, p. ej. «Paginación de vehículos». */
   readonly label = input('Paginación');
+  /**
+   * Con borde y relleno propios (debajo de una tabla en una tarjeta). Sin ellos (`false`) cabe en
+   * el pie de un modal, que ya los tiene.
+   */
+  readonly bordered = input(true);
   /** Hay una página cargándose: los botones no responden. */
   readonly disabled = input(false);
 

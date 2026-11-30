@@ -13,7 +13,7 @@ import { Icon } from '../icon/icon';
 
 let nextId = 0;
 
-export type ModalSize = 'sm' | 'md' | 'lg';
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
 
 /**
  * Diálogo modal sobre el `<dialog>` nativo: el navegador aporta la trampa de foco, el cierre con
@@ -49,6 +49,7 @@ export class Modal {
       this.size() === 'sm' && 'max-w-sm',
       this.size() === 'md' && 'max-w-lg',
       this.size() === 'lg' && 'max-w-2xl',
+      this.size() === 'xl' && 'max-w-4xl',
     ),
   );
 

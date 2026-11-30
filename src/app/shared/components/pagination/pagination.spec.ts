@@ -92,4 +92,17 @@ describe('Pagination', () => {
       'Paginación de vehículos',
     );
   });
+
+  it('has its own border and padding, unless it goes in the footer of a modal', () => {
+    const fixture = TestBed.createComponent(Pagination);
+    fixture.componentRef.setInput('page', 1);
+    fixture.componentRef.setInput('total', 30);
+    fixture.detectChanges();
+    const nav = fixture.nativeElement.querySelector('nav') as HTMLElement;
+    expect(nav.className).toContain('border-t');
+
+    fixture.componentRef.setInput('bordered', false);
+    fixture.detectChanges();
+    expect(nav.className).not.toContain('border-t');
+  });
 });
