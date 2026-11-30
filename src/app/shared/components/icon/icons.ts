@@ -1,12 +1,19 @@
 import {
+  LucideCar,
   LucideCheck,
   LucideChevronDown,
+  LucideContactRound,
   LucideEye,
   LucideEyeOff,
   LucideInfo,
   LucideKeyRound,
+  LucideLayoutDashboard,
   LucideLoaderCircle,
   LucideLockOpen,
+  LucideLogOut,
+  LucideMenu,
+  LucideSettings,
+  LucideUsers,
   LucideX,
 } from '@lucide/angular';
 
@@ -18,14 +25,21 @@ import {
  * su nombre en kebab-case.
  */
 export const APP_ICONS = {
+  car: LucideCar,
   check: LucideCheck,
   'chevron-down': LucideChevronDown,
+  'contact-round': LucideContactRound,
   eye: LucideEye,
   'eye-off': LucideEyeOff,
   info: LucideInfo,
   'key-round': LucideKeyRound,
+  'layout-dashboard': LucideLayoutDashboard,
   'loader-circle': LucideLoaderCircle,
   'lock-open': LucideLockOpen,
+  'log-out': LucideLogOut,
+  menu: LucideMenu,
+  settings: LucideSettings,
+  users: LucideUsers,
   x: LucideX,
 } as const;
 

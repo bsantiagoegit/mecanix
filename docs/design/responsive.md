@@ -63,25 +63,20 @@ Definir la estrategia responsive de la aplicación. Mobile-first con 3 breakpoin
 
 ### Navegación
 
-**Mobile**: bottom navigation bar con 4-5 items.
+Un **menú lateral** (`Shell`, `src/app/layout/`) con las secciones de la app, cada una con su icono de Lucide (`app-icon`) y un enlace que se resalta cuando es la página actual (`routerLinkActive` + `aria-current="page"`).
+
+**Desktop (`lg` en adelante)**: el menú está siempre visible a la izquierda (`w-64`) y el contenido se desplaza a su derecha.
+
+**Mobile**: una barra superior con el botón de menú y el nombre del taller; el menú es un **panel deslizable** desde la izquierda con un fondo oscuro detrás. Se cierra con su botón "X", con `Esc`, tocando el fondo o al elegir una sección. Cerrado, no es alcanzable con el teclado (`invisible`).
 
 ```html
-<nav class="fixed bottom-0 inset-x-0 bg-surface border-t border-border pb-safe">
-  <div class="flex justify-around">
-    <!-- items -->
-  </div>
-</nav>
-```
-
-**Desktop**: sidebar lateral.
-
-```html
-<aside class="hidden lg:flex lg:flex-col w-64 border-r border-border">
-  <!-- items -->
+<header class="lg:hidden sticky top-0">…<button aria-label="Abrir el menú">…</button></header>
+<aside class="fixed inset-y-0 left-0 w-64 lg:translate-x-0 -translate-x-full">
+  <nav aria-label="Principal">…</nav>
 </aside>
 ```
 
-**Decisión**: en mobile, bottom nav. En desktop, sidebar. La lógica de navegación es la misma, solo cambia el layout.
+**Decisión**: se prefirió un menú lateral también en mobile (en lugar de una barra inferior) porque cinco secciones con texto no caben en una fila sin apretarse. Las secciones que solo ve el dueño (Equipo, Configuración) se ocultan a los demás roles.
 
 ### Listado
 
