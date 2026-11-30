@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { CustomerVehicle } from '../../models/customer.model';
 import { CustomerVehicleList } from './customer-vehicle-list';
 
@@ -16,6 +17,7 @@ const vehicle = (over: Partial<CustomerVehicle> = {}): CustomerVehicle => ({
 });
 
 function setup(vehicles: CustomerVehicle[], showPeriod = false) {
+  TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const fixture = TestBed.createComponent(CustomerVehicleList);
   fixture.componentRef.setInput('vehicles', vehicles);
   fixture.componentRef.setInput('showPeriod', showPeriod);
@@ -59,5 +61,19 @@ describe('CustomerVehicleList', () => {
     const el = setup([vehicle({ vehicleDeleted: true })]);
     expect(el.textContent).toContain('Eliminado');
     expect(el.querySelector('a')).toBeNull();
+  });
+
+  it('links the plate to the vehicles list filtered by it', () => {
+    const el = setup([vehicle()]);
+    const link = el.querySelector('a')!;
+    expect(link.getAttribute('href')).toBe('/vehicles?q=PBA-1234');
+    expect(link.textContent).toContain('PBA-1234');
+  });
+
+  it('does not link a deleted vehicle, which is no longer in the list', () => {
+    const el = setup([vehicle({ vehicleDeleted: true })]);
+    expect(el.querySelector('a')).toBeNull();
+    expect(el.textContent).toContain('PBA-1234');
+    expect(el.textContent).toContain('Eliminado');
   });
 });

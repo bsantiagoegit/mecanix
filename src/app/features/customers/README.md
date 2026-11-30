@@ -93,12 +93,11 @@ Cada validador de Ecuador expone una función pura (`checkEcuadorMobile`, `check
 - **Vehículos**: `listVehicles` trae las propiedades del cliente (`vehicle_ownerships`) con su vehículo embebido, de la más reciente a la más antigua. Los **actuales** son los que no tienen fecha de fin. "Historial de vehículos" despliega todos, con "Desde … hasta …", la etiqueta "Actual" o "Anterior" y "Eliminado" si el vehículo se eliminó (siguen apareciendo, sin enlace). El cliente y sus vehículos se cargan en paralelo: el nombre aparece sin esperar a los vehículos, y si fallan solo ellos muestran el error con "Reintentar".
 - **Editar**: el botón "Editar" abre el mismo modal que la lista (`CustomerDialogState` + `CustomerDialog`) y, al guardar, el detalle se actualiza.
 - **Cédula repetida**: en el modal, el aviso lleva un enlace "Ver cliente" al que ya la tiene; al seguirlo el modal se cierra.
-- **Un vehículo no enlaza todavía a su detalle**: la feature de vehículos aún no existe. Tampoco hay "Registrar vehículo" en el estado vacío ("Aún no tiene vehículos"): llegan con ella.
+- **Vehículos**: la placa de cada vehículo (salvo los eliminados) lleva a la lista de vehículos filtrada por ella (`/vehicles?q=PLACA`), donde está todo su detalle, y `owner` y `advisor` ven **"+ Vehículo"** en la tarjeta, que lleva a `/vehicles?nuevo=<id>` con este cliente ya elegido como dueño (también cuando aún no tiene vehículos).
 - Cambiar de cliente (por el enlace "Ver cliente") recarga los datos y descarta las respuestas del anterior.
 
 ## Pendiente
 
-- Los vehículos del detalle enlazarán a su ficha y el estado vacío ofrecerá "Registrar vehículo" cuando exista la feature de vehículos.
 - **La base de datos aún acepta lo anterior**: solo la app exige todos los campos, el celular de 10 dígitos y la cédula con Módulo 10; la base de datos admite campos vacíos, teléfonos de 7 a 20 caracteres e identificaciones de hasta 20. Llevar estas reglas a la base de datos (`NOT NULL`, restricciones de celular y cédula) es un cambio aparte, porque obliga a actualizar el seed y las pruebas.
 - Solo se registran clientes con cédula ecuatoriana; un extranjero con pasaporte no se puede registrar por ahora.
 - La búsqueda no ignora las tildes (`Perez` no encuentra `Pérez`); es una decisión del MVP, ver el caso de uso.

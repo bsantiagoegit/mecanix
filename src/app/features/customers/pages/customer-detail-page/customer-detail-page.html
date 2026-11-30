@@ -85,17 +85,29 @@
         <app-card>
           <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-base font-semibold text-fg">Vehículos</h2>
-            @if (vehiclesState() === 'ready' && vehicles().length > 0) {
-              <app-button
-                variant="ghost"
-                size="sm"
-                [ariaExpanded]="historyOpen()"
-                ariaControls="vehicle-history"
-                (clicked)="toggleHistory()"
-              >
-                {{ historyOpen() ? 'Ocultar historial' : 'Historial de vehículos' }}
-              </app-button>
-            }
+            <div class="flex flex-wrap items-center gap-1">
+              @if (canManage()) {
+                <app-button
+                  variant="ghost"
+                  size="sm"
+                  [ariaLabel]="'Registrar un vehículo de ' + fullName()"
+                  (clicked)="addVehicle()"
+                >
+                  + Vehículo
+                </app-button>
+              }
+              @if (vehiclesState() === 'ready' && vehicles().length > 0) {
+                <app-button
+                  variant="ghost"
+                  size="sm"
+                  [ariaExpanded]="historyOpen()"
+                  ariaControls="vehicle-history"
+                  (clicked)="toggleHistory()"
+                >
+                  {{ historyOpen() ? 'Ocultar historial' : 'Historial de vehículos' }}
+                </app-button>
+              }
+            </div>
           </div>
 
           @switch (vehiclesState()) {

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { initialAuthState } from '@core/auth/store/auth.state';
 import { initialWorkshopState } from '@core/workshops/store/workshop.state';
 import { ToastService } from '@shared/services/toast.service';
@@ -391,6 +391,39 @@ describe('CustomerDetailPage', () => {
       expect(success).toHaveBeenCalledWith('Cambios guardados');
       expect(component.dialog.isOpen()).toBe(false);
       expect(element.textContent).toContain('Calle 9, Quito');
+    });
+  });
+
+  describe('registering a vehicle for the customer', () => {
+    const button = (element: HTMLElement) =>
+      element.querySelector<HTMLButtonElement>('button[aria-label^="Registrar un vehículo de"]');
+
+    it.each(['owner', 'advisor'] as const)(
+      '%s opens the vehicle form with this customer as owner',
+      async (role) => {
+        const { flush, element } = setup({ role });
+        await flush();
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+        expect(button(element)?.textContent).toContain('+ Vehículo');
+        button(element)!.click();
+
+        expect(navigate).toHaveBeenCalledWith(['/vehicles'], { queryParams: { nuevo: 'c1' } });
+      },
+    );
+
+    it('the mechanic does not have it', async () => {
+      const { flush, element } = setup({ role: 'mechanic' });
+      await flush();
+      expect(button(element)).toBeNull();
+    });
+
+    it('links each current vehicle to the vehicles list, filtered by its plate', async () => {
+      const { flush, element } = setup({ listVehicles: vi.fn().mockResolvedValue([vehicle(1)]) });
+      await flush();
+      expect(element.querySelector('app-customer-vehicle-list a')?.getAttribute('href')).toBe(
+        '/vehicles?q=PBA-0001',
+      );
     });
   });
 });

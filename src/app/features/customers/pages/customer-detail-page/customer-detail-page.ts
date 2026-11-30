@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthFacade } from '@core/auth';
 import { Button } from '@shared/components/button/button';
 import { Card } from '@shared/components/card/card';
@@ -26,6 +26,7 @@ type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 })
 export class CustomerDetailPage {
   private readonly customers = inject(CustomersService);
+  private readonly router = inject(Router);
   readonly auth = inject(AuthFacade);
   readonly dialog = inject(CustomerDialogState);
   readonly form = this.dialog.form;
@@ -74,6 +75,11 @@ export class CustomerDetailPage {
 
   retryVehicles(): void {
     void this.loadVehicles(this.id(), this.requestId);
+  }
+
+  /** Registrar un vehículo de este cliente: Vehículos con el modal abierto y él como dueño. */
+  addVehicle(): void {
+    void this.router.navigate(['/vehicles'], { queryParams: { nuevo: this.id() } });
   }
 
   toggleHistory(): void {

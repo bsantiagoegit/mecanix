@@ -6,8 +6,8 @@ import { CustomerVehicle } from '../../models/customer.model';
 /**
  * Los vehículos de un cliente: placa, marca, modelo y año. Con `showPeriod`, también desde y
  * hasta cuándo fue suyo y si es «Actual» o «Anterior» (historial, UC-CUST-05). Los vehículos
- * eliminados siguen apareciendo, marcados y sin enlace; los demás llevan a su detalle
- * (`/vehicles/:id`).
+ * eliminados siguen apareciendo, marcados y sin enlace; los demás llevan a la lista de vehículos
+ * filtrada por su placa (`/vehicles?q=PLACA`), donde está todo su detalle.
  */
 @Component({
   selector: 'app-customer-vehicle-list',
