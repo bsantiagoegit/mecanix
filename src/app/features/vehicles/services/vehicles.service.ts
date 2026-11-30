@@ -3,9 +3,11 @@ import { NotFoundError, mapSupabaseError } from '@core/errors';
 import { SupabaseService } from '@core/supabase';
 import { normalizeEcuadorPlate } from '@shared/utils/ecuador-plate.validator';
 import { DuplicatePlateError } from '../models/duplicate-plate.error';
+import { TABLE_PAGE_SIZE } from '@shared/components/pagination/pagination';
 import {
+  OrderPage,
+  OrderStatus,
   OwnerOption,
-  VEHICLE_PAGE_SIZE,
   Vehicle,
   VehicleInput,
   VehicleMatch,
@@ -21,12 +23,26 @@ interface VehicleRow {
   make: string;
   model: string;
   year: number;
+  color: string | null;
+  transmission: VehicleTransmission | null;
   vin: string | null;
   has_key: boolean;
   key_code: string | null;
+  notes: string | null;
   owner_id: string | null;
   owner_first_name: string | null;
   owner_last_name: string | null;
+  owner_phone: string | null;
+  total_count: number | string;
+}
+
+/** Fila de `work_orders` que se lee para el historial de un vehículo. */
+interface OrderRow {
+  id: string;
+  sequence_number: string | null;
+  status: OrderStatus;
+  reported_problem: string;
+  created_at: string;
 }
 
 /** Fila completa de `vehicles`. */
@@ -66,28 +82,50 @@ export class VehiclesService {
   /**
    * Busca vehículos del taller con la función `search_vehicles`: el texto se compara con la placa
    * y el VIN sin espacios ni guiones y sin distinguir mayúsculas. Sin texto lista todos, ordenados
-   * por placa, cada uno con su propietario actual.
+   * por placa, cada uno con todo lo que muestra la tabla y su propietario actual.
    *
-   * Pide una fila más de las necesarias para saber si hay otra página sin hacer un conteo.
+   * Pide **una página** (`page`, desde 1) de `TABLE_PAGE_SIZE` vehículos y devuelve además el total
+   * de coincidencias. Si la página pedida pasa del final no vuelve ninguna fila y el total queda en 0.
    */
-  async search(
-    workshopId: string,
-    query: string,
-    offset = 0,
-    limit = VEHICLE_PAGE_SIZE,
-  ): Promise<VehiclePage> {
+  async search(workshopId: string, query: string, page = 1): Promise<VehiclePage> {
     const { data, error } = await this.supabase.rpc('search_vehicles', {
       p_workshop_id: workshopId,
       p_query: query.trim() === '' ? null : query,
-      p_limit: limit + 1,
-      p_offset: offset,
+      p_limit: TABLE_PAGE_SIZE,
+      p_offset: (page - 1) * TABLE_PAGE_SIZE,
     });
     if (error) throw mapSupabaseError(error);
 
     const rows = (data ?? []) as VehicleRow[];
     return {
-      items: rows.slice(0, limit).map((row) => this.toSummary(row)),
-      hasMore: rows.length > limit,
+      items: rows.map((row) => this.toSummary(row)),
+      total: rows.length > 0 ? Number(rows[0].total_count) : 0,
+    };
+  }
+
+  /**
+   * Una página (desde 1) de las órdenes de trabajo del vehículo, de la más reciente a la más
+   * antigua (UC-VEH-05), con el total. Lo que ve cada rol lo decide la base de datos (RLS).
+   */
+  async listOrders(vehicleId: string, page = 1): Promise<OrderPage> {
+    const from = (page - 1) * TABLE_PAGE_SIZE;
+    const { data, error, count } = await this.supabase
+      .from('work_orders')
+      .select('id, sequence_number, status, reported_problem, created_at', { count: 'exact' })
+      .eq('vehicle_id', vehicleId)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + TABLE_PAGE_SIZE - 1);
+    if (error) throw mapSupabaseError(error);
+    return {
+      items: ((data ?? []) as unknown as OrderRow[]).map((row) => ({
+        id: row.id,
+        number: row.sequence_number,
+        status: row.status,
+        reportedProblem: row.reported_problem,
+        createdAt: row.created_at,
+      })),
+      total: count ?? 0,
     };
   }
 
@@ -262,12 +300,20 @@ export class VehiclesService {
       make: row.make,
       model: row.model,
       year: row.year,
+      color: row.color,
+      transmission: row.transmission,
       vin: row.vin,
       hasKey: row.has_key,
       keyCode: row.key_code,
+      notes: row.notes,
       owner:
         row.owner_id && row.owner_first_name !== null && row.owner_last_name !== null
-          ? { id: row.owner_id, firstName: row.owner_first_name, lastName: row.owner_last_name }
+          ? {
+              id: row.owner_id,
+              firstName: row.owner_first_name,
+              lastName: row.owner_last_name,
+              phone: row.owner_phone,
+            }
           : null,
     };
   }

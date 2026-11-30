@@ -1,0 +1,65 @@
+<app-modal [title]="'Historial de órdenes · ' + licensePlate()" size="xl" [(isOpen)]="open">
+  @if (open()) {
+    @if (status() === 'error') {
+      <div role="alert" class="flex flex-col items-start gap-3">
+        <p class="text-sm text-danger-700">
+          No se pudieron cargar las órdenes. Revisa tu conexión e inténtalo de nuevo.
+        </p>
+        <app-button variant="secondary" size="sm" (clicked)="retry.emit()">Reintentar</app-button>
+      </div>
+    } @else if (status() === 'loading' && orders().length === 0) {
+      <div role="status" aria-busy="true" class="flex flex-col gap-3">
+        <span class="sr-only">Cargando órdenes</span>
+        @for (row of skeletonRows; track row) {
+          <div aria-hidden="true"><app-skeleton width="80%" /></div>
+        }
+      </div>
+    } @else if (total() === 0) {
+      <p class="text-sm text-fg-muted">Este vehículo aún no tiene órdenes.</p>
+    } @else {
+      <div [class.opacity-60]="status() === 'loading'" [attr.aria-busy]="status() === 'loading'">
+        <app-table caption="Órdenes de trabajo del vehículo">
+          <thead>
+            <tr>
+              <th scope="col">Orden</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Problema reportado</th>
+              <th scope="col">Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of orders(); track order.id) {
+              <tr>
+                <td class="font-medium whitespace-nowrap">{{ order.number ?? 'Borrador' }}</td>
+                <td>
+                  <span
+                    class="rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+                    [class]="statusClasses(order)"
+                  >
+                    {{ statusLabel(order) }}
+                  </span>
+                </td>
+                <td class="min-w-48">{{ order.reportedProblem }}</td>
+                <td class="whitespace-nowrap text-fg-muted">{{ formatDate(order.createdAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </app-table>
+      </div>
+    }
+  }
+
+  <!-- Va en el pie del modal (slot `actions`): queda a la vista aunque la tabla se desplace. Tiene que ser un `@if` de primer nivel para que Angular lo proyecte. -->
+  @if (open() && status() !== 'error' && total() > 0) {
+    <div actions class="w-full">
+      <app-pagination
+        label="Paginación del historial de órdenes"
+        [bordered]="false"
+        [page]="page()"
+        [total]="total()"
+        [disabled]="status() === 'loading'"
+        (pageChange)="pageChange.emit($event)"
+      />
+    </div>
+  }
+</app-modal>
