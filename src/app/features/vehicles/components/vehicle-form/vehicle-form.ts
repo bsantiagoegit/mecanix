@@ -17,6 +17,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Button } from '@shared/components/button/button';
+import { FormActions } from '@shared/components/form-actions/form-actions';
 import { Checkbox } from '@shared/components/checkbox/checkbox';
 import { Input } from '@shared/components/input/input';
 import { Select, SelectOption } from '@shared/components/select/select';
@@ -94,7 +95,16 @@ function yearValidator(control: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-vehicle-form',
-  imports: [Button, Checkbox, Input, OwnerPicker, ReactiveFormsModule, Select, Textarea],
+  imports: [
+    Button,
+    Checkbox,
+    Input,
+    OwnerPicker,
+    ReactiveFormsModule,
+    Select,
+    Textarea,
+    FormActions,
+  ],
   templateUrl: './vehicle-form.html',
 })
 export class VehicleForm {

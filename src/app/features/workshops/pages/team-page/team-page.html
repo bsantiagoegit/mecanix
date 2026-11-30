@@ -140,12 +140,12 @@
           />
           <app-select label="Rol" formControlName="role" [options]="roleOptions" />
         </div>
-        <div class="flex justify-end gap-3">
+        <app-form-actions [sticky]="true">
           <app-button variant="ghost" [disabled]="isInviting()" (clicked)="closeForm()">
             Cancelar
           </app-button>
           <app-button type="submit" [loading]="isInviting()">Enviar invitación</app-button>
-        </div>
+        </app-form-actions>
       </form>
     }
   </app-modal>

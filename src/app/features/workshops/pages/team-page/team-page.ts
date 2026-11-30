@@ -5,6 +5,7 @@ import { Role } from '@core/auth';
 import { AuthorizationError, InvitationError, InvitationReason } from '@core/errors';
 import { WorkshopFacade } from '@core/workshops';
 import { Button } from '@shared/components/button/button';
+import { FormActions } from '@shared/components/form-actions/form-actions';
 import { Card } from '@shared/components/card/card';
 import { Modal } from '@shared/components/modal/modal';
 import { Select, SelectOption } from '@shared/components/select/select';
@@ -34,7 +35,17 @@ const INVITATION_MESSAGES: Record<InvitationReason, string> = {
 /** UC-WS-03 y UC-WS-05: el `owner` ve a su equipo, invita usuarios y cambia sus roles. */
 @Component({
   selector: 'app-team-page',
-  imports: [ReactiveFormsModule, RouterLink, Button, Card, Input, Modal, Select, Skeleton],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    Button,
+    Card,
+    Input,
+    Modal,
+    Select,
+    Skeleton,
+    FormActions,
+  ],
   templateUrl: './team-page.html',
 })
 export class TeamPage {

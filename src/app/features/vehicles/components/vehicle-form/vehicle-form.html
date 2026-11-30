@@ -151,12 +151,13 @@
     [error]="fieldError('notes')"
   />
 
-  <div class="flex justify-end gap-3">
+  <!-- Fijos al pie cuando va en un modal (`cancellable`). -->
+  <app-form-actions [sticky]="cancellable()">
     @if (cancellable()) {
       <app-button variant="ghost" [disabled]="isSubmitting()" (clicked)="cancelled.emit()">
         Cancelar
       </app-button>
     }
     <app-button type="submit" [loading]="isSubmitting()">{{ submitLabel() }}</app-button>
-  </div>
+  </app-form-actions>
 </form>
