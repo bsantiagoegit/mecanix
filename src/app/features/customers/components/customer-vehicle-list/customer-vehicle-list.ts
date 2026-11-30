@@ -1,14 +1,17 @@
 import { Component, input } from '@angular/core';
-import { CustomerVehicle, formatDate } from '../../models/customer.model';
+import { RouterLink } from '@angular/router';
+import { formatDate } from '@shared/utils/format-date';
+import { CustomerVehicle } from '../../models/customer.model';
 
 /**
  * Los vehículos de un cliente: placa, marca, modelo y año. Con `showPeriod`, también desde y
  * hasta cuándo fue suyo y si es «Actual» o «Anterior» (historial, UC-CUST-05). Los vehículos
- * eliminados siguen apareciendo, marcados. Todavía no enlaza al detalle del vehículo (llega con la
- * feature de vehículos).
+ * eliminados siguen apareciendo, marcados y sin enlace; los demás llevan a su detalle
+ * (`/vehicles/:id`).
  */
 @Component({
   selector: 'app-customer-vehicle-list',
+  imports: [RouterLink],
   templateUrl: './customer-vehicle-list.html',
 })
 export class CustomerVehicleList {
